@@ -141,6 +141,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(isSplashVisible = false) }
     }
 
+    fun dismissSplash() {
+        _uiState.update { it.copy(isSplashVisible = false) }
+    }
+
     fun selectTab(tab: MainTab) {
         _uiState.update {
             it.copy(
@@ -580,6 +584,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             store.clearWatchlist()
             showToast("تم إفراغ قائمتي")
+        }
+    }
+
+    suspend fun exportBackupJson(): String = store.exportBackupJson()
+
+    fun importBackupJson(rawJson: String) {
+        viewModelScope.launch {
+            store.importBackupJson(rawJson)
+                .onSuccess { summary ->
+                    showToast(
+                        "تم الاسترجاع: ${summary.watchlistCount} مفضلة • ${summary.historyCount} سجل"
+                    )
+                }
+                .onFailure { err ->
+                    showToast(err.message ?: "تعذّر قراءة ملف JSON — تأكد من صحة الملف")
+                }
         }
     }
 

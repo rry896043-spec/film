@@ -225,6 +225,58 @@ class PreferencesStore(private val context: Context) {
         )
     }
 
+    suspend fun exportBackupJson(): String {
+        val prefs = context.negmDataStore.data.first()
+        val root = JSONObject().apply {
+            put("app", "NEGM_MOVIES_VIP")
+            put("version", 1)
+            put("exportedAt", System.currentTimeMillis())
+            put("watchlist", JSONArray(prefs[Keys.WATCHLIST_JSON] ?: "[]"))
+            put("watchHistory", JSONArray(prefs[Keys.HISTORY_JSON] ?: "[]"))
+            put("continueWatching", JSONArray(prefs[Keys.CONTINUE_JSON] ?: "[]"))
+        }
+        return root.toString(2)
+    }
+
+    suspend fun importBackupJson(rawJson: String): Result<BackupImportSummary> = runCatching {
+        val root = JSONObject(rawJson.trim())
+        val importedWatchlist = root.optJSONArray("watchlist")?.let { decodeMediaList(it.toString()) } ?: emptyList()
+        val importedHistory = root.optJSONArray("watchHistory")?.let { decodeMediaList(it.toString()) } ?: emptyList()
+        val importedContinueRaw = root.optJSONArray("continueWatching")?.let { arr ->
+            // Support both Android format ({ media, season, episode, ... }) and Web flat media objects
+            val parsedAndroid = decodeContinueList(arr.toString())
+            if (parsedAndroid.isNotEmpty() || arr.length() == 0) parsedAndroid
+            else decodeMediaList(arr.toString()).map { media ->
+                ContinueWatchingItem(media = media, season = 1, episode = 1, progress = 0.25f)
+            }
+        } ?: emptyList()
+
+        if (importedWatchlist.isEmpty() && importedHistory.isEmpty() && importedContinueRaw.isEmpty()) {
+            error("الملف لا يحتوي على بيانات صالحة للسجل أو المفضلات.")
+        }
+
+        context.negmDataStore.edit { prefs ->
+            val mergedWatchlist = (importedWatchlist + decodeMediaList(prefs[Keys.WATCHLIST_JSON]))
+                .distinctBy { "${it.mediaType.apiValue}-${it.id}" }
+            val mergedHistory = (importedHistory + decodeMediaList(prefs[Keys.HISTORY_JSON]))
+                .distinctBy { "${it.mediaType.apiValue}-${it.id}" }
+                .take(100)
+            val mergedContinue = (importedContinueRaw + decodeContinueList(prefs[Keys.CONTINUE_JSON]))
+                .distinctBy { "${it.media.mediaType.apiValue}-${it.media.id}" }
+                .take(40)
+
+            prefs[Keys.WATCHLIST_JSON] = encodeMediaList(mergedWatchlist)
+            prefs[Keys.HISTORY_JSON] = encodeMediaList(mergedHistory)
+            prefs[Keys.CONTINUE_JSON] = encodeContinueList(mergedContinue)
+        }
+
+        BackupImportSummary(
+            watchlistCount = importedWatchlist.size,
+            historyCount = importedHistory.size,
+            continueCount = importedContinueRaw.size
+        )
+    }
+
     suspend fun markNotificationPromptShown() {
         context.negmDataStore.edit { it[Keys.NOTIF_PROMPT_SHOWN] = true }
     }

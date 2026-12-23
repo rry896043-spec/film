@@ -1226,6 +1226,106 @@
     }
   });
 
+  // JSON Backup Export & Import (cross-compatible with Android backup JSON)
+  document.getElementById("exportBackupBtn")?.addEventListener("click", () => {
+    const payload = {
+      app: "NEGM_MOVIES_VIP",
+      version: 1,
+      exportedAt: Date.now(),
+      watchlist: state.watchlist,
+      watchHistory: state.continueList,
+      continueWatching: state.continueList,
+      watchStats: state.watchStats
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().slice(0, 10);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `negm-movies-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("تم تصدير النسخة الاحتياطية بنجاح (JSON)");
+  });
+
+  const normalizeImportedItem = (raw) => {
+    const m = raw && raw.media ? raw.media : raw;
+    if (!m || !m.id) return null;
+    return {
+      id: Number(m.id),
+      title: m.title || m.originalTitle || `#${m.id}`,
+      originalTitle: m.originalTitle || m.title || "",
+      overview: m.overview || "",
+      poster: m.poster || m.posterPath || "",
+      backdrop: m.backdrop || m.backdropPath || "",
+      rating: Number(m.rating || 0),
+      date: m.date || m.releaseDate || "",
+      type: (m.type || m.mediaType) === "tv" ? "tv" : "movie",
+      genres: Array.isArray(m.genres) ? m.genres : []
+    };
+  };
+
+  const mergeByKey = (incoming, existing) => {
+    const out = [];
+    const seen = new Set();
+    [...incoming, ...existing].forEach((it) => {
+      if (!it || !it.id) return;
+      const k = `${it.type}-${it.id}`;
+      if (!seen.has(k)) { seen.add(k); out.push(it); }
+    });
+    return out;
+  };
+
+  document.getElementById("importBackupBtn")?.addEventListener("click", () => {
+    document.getElementById("importBackupInput")?.click();
+  });
+
+  document.getElementById("importBackupInput")?.addEventListener("change", async (ev) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const inWatchlist = Array.isArray(data.watchlist) ? data.watchlist.map(normalizeImportedItem).filter(Boolean) : [];
+      const rawHistory = Array.isArray(data.watchHistory) ? data.watchHistory : [];
+      const rawContinue = Array.isArray(data.continueWatching) ? data.continueWatching : [];
+      const inContinue = [...rawContinue, ...rawHistory].map(normalizeImportedItem).filter(Boolean);
+
+      if (!inWatchlist.length && !inContinue.length && !data.watchStats) {
+        showToast("الملف لا يحتوي على بيانات صالحة للاسترجاع");
+        return;
+      }
+
+      if (inWatchlist.length) {
+        state.watchlist = mergeByKey(inWatchlist, state.watchlist);
+        saveJson("negm_watchlist", state.watchlist);
+      }
+      if (inContinue.length) {
+        state.continueList = mergeByKey(inContinue, state.continueList).slice(0, 40);
+        saveJson("negm_continue", state.continueList);
+      }
+      if (data.watchStats && typeof data.watchStats === "object") {
+        state.watchStats = {
+          movieViews: Math.max(Number(state.watchStats?.movieViews || 0), Number(data.watchStats.movieViews || 0)),
+          seriesViews: Math.max(Number(state.watchStats?.seriesViews || 0), Number(data.watchStats.seriesViews || 0)),
+          movieMinutes: Math.max(Number(state.watchStats?.movieMinutes || 0), Number(data.watchStats.movieMinutes || 0)),
+          seriesMinutes: Math.max(Number(state.watchStats?.seriesMinutes || 0), Number(data.watchStats.seriesMinutes || 0)),
+          genres: { ...(state.watchStats?.genres || {}), ...(data.watchStats.genres || {}) }
+        };
+        saveJson("negm_watch_stats", state.watchStats);
+      }
+
+      renderHome();
+      renderViewingStats();
+      showToast(`تم الاسترجاع: ${inWatchlist.length} مفضلة • ${inContinue.length} سجل`);
+    } catch {
+      showToast("تعذّر قراءة ملف JSON — تأكد من صحة الملف");
+    }
+  });
+
   document.getElementById("requestWebNotifBtn").onclick = async () => {
     if ("Notification" in window) {
       const res = await Notification.requestPermission();

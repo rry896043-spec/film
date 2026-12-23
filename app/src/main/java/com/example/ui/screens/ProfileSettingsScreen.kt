@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -653,6 +655,56 @@ private fun SettingsTab(
                         style = MaterialTheme.typography.bodySmall,
                         color = CinemaTextMuted
                     )
+                }
+            }
+        }
+        item {
+            Surface(
+                color = CinemaCard,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, NegmGold.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
+                    .testTag("settings_json_backup_card")
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "حفظ واسترجاع السجل والمفضلات (JSON)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "صدّر قائمة مفضلاتك وسجل المشاهدة كملف JSON محلي على جهازك، واسترجعه في أي وقت أو انقله لموقع الويب بسهولة.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CinemaTextSecondary
+                    )
+                    Button(
+                        onClick = {
+                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                            exportLauncher.launch("negm-movies-backup-$stamp.json")
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NegmGold, contentColor = Color.Black),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_export_json_button")
+                    ) {
+                        Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("تصدير النسخة الاحتياطية (JSON)", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_import_json_button")
+                    ) {
+                        Icon(Icons.Rounded.FileUpload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("استرجاع من ملف JSON", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
