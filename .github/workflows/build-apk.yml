@@ -1,0 +1,140 @@
+name: Build Android APK & Release
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_VERSION: "9.3.1"
+      COMPILE_SDK: "37"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Ensure Android SDK licenses and required platform/build-tools
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          elif [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            LATEST_CMDTOOLS="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+            SDKMANAGER="$LATEST_CMDTOOLS"
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found in $SDK_ROOT" >&2
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+
+          "$SDKMANAGER" "platform-tools" "platforms;android-${COMPILE_SDK}" || \
+            "$SDKMANAGER" "platform-tools" "platforms;android-36"
+
+          BUILD_TOOLS_PKG="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+" | sort -V | tail -n 1 || true)"
+          if [ -z "$BUILD_TOOLS_PKG" ]; then
+            BUILD_TOOLS_PKG="$("$SDKMANAGER" --list 2>/dev/null | grep -oE "build-tools;36\.[0-9]+\.[0-9]+" | sort -V | tail -n 1 || true)"
+          fi
+          if [ -n "$BUILD_TOOLS_PKG" ]; then
+            "$SDKMANAGER" "$BUILD_TOOLS_PKG"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Ensure .env and debug.keystore exist
+        shell: bash
+        env:
+          TMDB_API_KEY_SECRET: ${{ secrets.TMDB_API_KEY }}
+          GOOGLE_SERVICES_JSON_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_B64_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+          if [ -n "$TMDB_API_KEY_SECRET" ]; then
+            if grep -q "^TMDB_API_KEY=" .env; then
+              sed -i "s|^TMDB_API_KEY=.*|TMDB_API_KEY=$TMDB_API_KEY_SECRET|" .env
+            else
+              printf '\nTMDB_API_KEY=%s\n' "$TMDB_API_KEY_SECRET" >> .env
+            fi
+          fi
+
+          if [ -n "$GOOGLE_SERVICES_JSON_SECRET" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" > app/google-services.json
+            echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret"
+          elif [ -n "$GOOGLE_SERVICES_JSON_B64_SECRET" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64_SECRET" | base64 -d > app/google-services.json
+            echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret"
+          fi
+
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=NEGM MOVIES,C=EG"
+          fi
+
+      - name: Build Debug APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Run Unit & Robolectric Tests
+        run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Rename APK for direct download
+        shell: bash
+        run: |
+          mkdir -p dist-apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist-apk/NEGM-MOVIES-VIP-debug.apk
+          ls -lh dist-apk/
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NEGM-MOVIES-VIP-APK
+          path: dist-apk/NEGM-MOVIES-VIP-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest-apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-apk/NEGM-MOVIES-VIP-debug.apk --clobber
+          else
+            gh release create "$TAG" dist-apk/NEGM-MOVIES-VIP-debug.apk \
+              --title "NEGM MOVIES VIP — Latest Android APK" \
+              --notes "Direct install APK built automatically via GitHub Actions (commit ${{ github.sha }})." \
+              --latest
+          fi

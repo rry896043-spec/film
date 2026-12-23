@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NEGM MOVIES VIP — شركة النجم للأفلام | عالم الأفلام والمسلسلات</title>
+  <meta name="description" content="منصة NEGM MOVIES VIP (شركة النجم للأفلام — Al Najm Films) اكتشف وشاهد أحدث الأفلام والمسلسلات العربية والمصرية والعالمية بواجهة سينمائية فاخرة." />
+  <meta name="keywords" content="NEGM MOVIES, NEGM MOVIES VIP, Al Najm Films, شركة النجم للأفلام, أفلام, مسلسلات, أفلام عربية, أفلام مصرية, مسلسلات رمضان, مشاهدة أفلام" />
+  <meta property="og:title" content="NEGM MOVIES VIP — Al Najm Films" />
+  <meta property="og:description" content="عالم الأفلام والمسلسلات العربية والعالمية بتجربة سينمائية فاخرة." />
+  <meta property="og:image" content="assets/vn-logo.png" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#050505" />
+  <link rel="icon" type="image/png" href="assets/vn-logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Outfit:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json" id="schemaLdJson">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "NEGM MOVIES VIP",
+    "alternateName": "Al Najm Films",
+    "inLanguage": "ar",
+    "publisher": {
+      "@type": "Organization",
+      "name": "شركة النجم للأفلام",
+      "alternateName": "Al Najm Films"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Ambient VIP Cinema Atmosphere -->
+  <div class="vip-aurora" aria-hidden="true"></div>
+  <canvas id="vipParticlesCanvas" class="vip-particles" aria-hidden="true"></canvas>
+
+  <!-- Top Cinematic Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="icon-btn" id="openDrawerBtn" aria-label="القائمة الجانبية">☰</button>
+        <button class="brand" id="brandHomeBtn" aria-label="الرئيسية">
+          <img src="assets/vn-logo.png" alt="VN Logo" class="brand-logo" />
+          <span class="brand-word">NEGM <em>MOVIES</em></span>
+        </button>
+      </div>
+
+      <nav class="desktop-nav" aria-label="التنقل الرئيسي">
+        <button data-route="home" class="nav-link active">الرئيسية</button>
+        <button data-route="movies" class="nav-link">الأفلام</button>
+        <button data-route="series" class="nav-link">المسلسلات</button>
+        <button data-route="watchlist" class="nav-link">قائمتي</button>
+        <button data-route="notifications" class="nav-link">الإشعارات</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="openSearchBtn" aria-label="بحث">🔍</button>
+        <button class="icon-btn" id="openNotifBtn" aria-label="الإشعارات">
+          🔔<span class="notif-dot" id="notifDot" hidden></span>
+        </button>
+        <button class="icon-btn" id="openSettingsBtn" aria-label="الإعدادات">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Slide-out Navigation Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="side-drawer" id="sideDrawer" aria-label="القائمة الجانبية" hidden>
+    <div class="drawer-head">
+      <img src="assets/vn-logo.png" alt="NEGM FILM" class="drawer-logo" />
+      <div>
+        <div class="drawer-brand">نجم فيلم <span class="verified-badge" title="حساب رسمي موثق">✓</span></div>
+        <div class="drawer-sub">NEGM MOVIES VIP</div>
+      </div>
+      <button class="icon-btn" id="closeDrawerBtn" aria-label="إغلاق" style="margin-right:auto">✕</button>
+    </div>
+    <nav class="drawer-links">
+      <button data-route="home" class="drawer-link active">🏠 الرئيسية</button>
+      <button data-route="movies" class="drawer-link">🎬 الأفلام</button>
+      <button data-route="series" class="drawer-link">📺 المسلسلات</button>
+      <button id="drawerSearchBtn" class="drawer-link">🔍 البحث الذكي</button>
+      <button data-route="watchlist" class="drawer-link">❤️ قائمتي المفضلة</button>
+      <button data-route="notifications" class="drawer-link">🔔 الإشعارات</button>
+      <button data-route="settings" class="drawer-link">⚙️ الإعدادات</button>
+    </nav>
+  </aside>
+
+  <main id="appMain">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+      <div class="hero" id="heroSection">
+        <div class="hero-backdrop is-active" id="heroBackdropA"></div>
+        <div class="hero-backdrop" id="heroBackdropB"></div>
+        <div class="hero-scrim"></div>
+        <div class="hero-content fade-in" id="heroContent">
+          <span class="hero-badge" id="heroBadge">حصري</span>
+          <h1 class="hero-title" id="heroTitle">NEGM MOVIES VIP</h1>
+          <p class="hero-meta" id="heroMeta"></p>
+          <p class="hero-overview" id="heroOverview">اكتشف أحدث الأفلام والمسلسلات العربية والمصرية والعالمية بجودة سينمائية فائقة.</p>
+          <div class="hero-actions">
+            <button class="btn btn-white" id="heroPlayBtn">▶ شاهد الآن</button>
+            <button class="btn btn-glass" id="heroDetailsBtn">ⓘ التفاصيل</button>
+            <button class="btn btn-glass" id="heroListBtn">+ قائمتي</button>
+          </div>
+          <div class="hero-dots" id="heroDots"></div>
+        </div>
+      </div>
+
+      <div class="stories-strip" id="storiesStrip"></div>
+
+      <div class="catalog-wrap">
+        <section class="row-section" id="continueSection" hidden>
+          <h2 class="row-title">متابعة المشاهدة</h2>
+          <div class="media-row" id="continueRow"></div>
+        </section>
+
+        <section class="row-section">
+          <h2 class="row-title">الأكثر مشاهدة اليوم (Top 10)</h2>
+          <div class="media-row top10-row" id="top10Row"></div>
+        </section>
+
+        <section class="row-section">
+          <h2 class="row-title">أبرز النجوم والفنانين</h2>
+          <div class="actors-row" id="actorsHomeRow"></div>
+        </section>
+
+        <section class="row-section">
+          <div class="row-head">
+            <h2 class="row-title">أحدث الأفلام العربية</h2>
+            <button class="row-more" data-route="movies">عرض الكل ‹</button>
+          </div>
+          <div class="media-row" id="arabicMoviesRow"></div>
+        </section>
+
+        <section class="row-section">
+          <div class="row-head">
+            <h2 class="row-title">أفلام مصرية</h2>
+            <button class="row-more" data-route="movies">عرض الكل ‹</button>
+          </div>
+          <div class="media-row" id="egyptianMoviesRow"></div>
+        </section>
+
+        <section class="row-section">
+          <div class="row-head">
+            <h2 class="row-title">أحدث المسلسلات العربية</h2>
+            <button class="row-more" data-route="series">عرض الكل ‹</button>
+          </div>
+          <div class="media-row" id="arabicSeriesRow"></div>
+        </section>
+
+        <section class="row-section">
+          <h2 class="row-title">الأفلام الرائجة</h2>
+          <div class="media-row" id="popularMoviesRow"></div>
+        </section>
+
+        <section class="row-section">
+          <h2 class="row-title">المسلسلات الرائجة</h2>
+          <div class="media-row" id="popularSeriesRow"></div>
+        </section>
+
+        <section class="row-section" id="watchlistHomeSection" hidden>
+          <h2 class="row-title">قائمتي المفضلة</h2>
+          <div class="media-row" id="watchlistHomeRow"></div>
+        </section>
+
+        <section class="row-section">
+          <h2 class="row-title">مقترح لك</h2>
+          <div class="media-row" id="recommendedRow"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- MOVIES / SERIES / WATCHLIST GRID VIEWS -->
+    <section id="view-grid" class="view">
+      <div class="catalog-wrap page-pad">
+        <div class="grid-header-bar">
+          <h2 class="page-heading" id="gridHeading">جميع الأفلام</h2>
+          <span class="grid-count-pill" id="gridCount">0 عمل</span>
+        </div>
+        <div class="chips-row genre-tabs-bar" id="gridGenres" role="tablist" aria-label="تصنيفات الأفلام والمسلسلات"></div>
+        <div class="sort-row" id="gridSortRow" aria-label="ترتيب النتائج">
+          <span class="sort-label">ترتيب:</span>
+          <button type="button" class="sort-chip active" data-sort="rating">الأعلى تقييماً</button>
+          <button type="button" class="sort-chip" data-sort="newest">الأحدث</button>
+          <button type="button" class="sort-chip" data-sort="title">الأبجدي</button>
+        </div>
+        <div class="media-grid" id="gridContainer"></div>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS VIEW -->
+    <section id="view-notifications" class="view">
+      <div class="catalog-wrap page-pad narrow">
+        <h2 class="page-heading">مركز الإشعارات والتفضيلات</h2>
+        <div class="panel-card">
+          <label class="toggle-row"><span>تفعيل الإشعارات</span><input type="checkbox" id="prefMaster" checked /></label>
+          <label class="toggle-row"><span>أفلام عربية جديدة</span><input type="checkbox" id="prefMovies" checked /></label>
+          <label class="toggle-row"><span>مسلسلات وحلقات جديدة</span><input type="checkbox" id="prefSeries" checked /></label>
+          <label class="toggle-row"><span>ترشيحات كل ساعة</span><input type="checkbox" id="prefHourly" /></label>
+          <label class="toggle-row"><span>ساعات الهدوء (23:00 - 08:00)</span><input type="checkbox" id="prefQuiet" checked /></label>
+          <button class="btn btn-primary full" id="requestWebNotifBtn">تفعيل إشعارات المتصفح</button>
+        </div>
+        <div id="notifInbox" class="notif-list"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="catalog-wrap page-pad narrow">
+        <h2 class="page-heading">الإعدادات والربط السحابي</h2>
+        <div class="panel-card">
+          <label class="field-label">مفتاح TMDB API Key (اختياري لجلب أحدث البيانات الحية)</label>
+          <input type="password" id="tmdbKeyInput" class="text-input" placeholder="أدخل مفتاح TMDB هنا..." />
+          <label class="field-label">معرّف رابط الموقع الأساسي (للمشاركة والـ SEO)</label>
+          <input type="text" id="siteBaseUrlInput" class="text-input" placeholder="اتركه فارغاً ليستخدم الرابط الحالي تلقائياً" />
+          <button class="btn btn-primary full" id="saveSettingsBtn">حفظ الإعدادات</button>
+          <button class="btn btn-glass full" id="clearHistoryBtn" style="margin-top:8px">مسح سجل المشاهدة</button>
+        </div>
+        <div class="panel-card" style="margin-top:14px">
+          <h3 style="color:#ffc400;margin-bottom:6px">عن المنصة</h3>
+          <p class="muted">NEGM MOVIES VIP — شركة النجم للأفلام (Al Najm Films)</p>
+          <p class="muted">المدير التنفيذي: محمد أحمد نجم (Mohamed Ahmed Negm)</p>
+          <p class="muted" style="margin-top:6px">© 2026 جميع الحقوق محفوظة.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SEARCH OVERLAY -->
+  <div class="overlay" id="searchOverlay" hidden>
+    <div class="search-dialog">
+      <div class="search-bar">
+        <input type="search" id="searchInput" class="text-input" placeholder="ابحث بالعربية أو الإنجليزية... (مثال: فيلم كثيب أو Dune)" autocomplete="off" />
+        <button class="icon-btn" id="closeSearchBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="chips-row" id="searchSuggestions"></div>
+      <div class="chips-row">
+        <button class="chip active" data-type="all">الكل</button>
+        <button class="chip" data-type="movie">أفلام</button>
+        <button class="chip" data-type="tv">مسلسلات</button>
+      </div>
+      <div class="media-grid" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- DETAILS & PLAYER MODAL -->
+  <div class="overlay" id="detailsOverlay" hidden>
+    <div class="details-sheet">
+      <div class="details-hero" id="detailsBackdrop">
+        <button class="close-circle" id="closeDetailsBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="details-body">
+        <div class="details-header">
+          <img id="detailsPoster" src="assets/vn-logo.png" alt="" class="details-poster" />
+          <div>
+            <h2 id="detailsTitle" class="details-title"></h2>
+            <p id="detailsOriginal" class="muted"></p>
+            <p id="detailsMeta" class="gold-meta"></p>
+            <p id="detailsSlug" class="slug-pill"></p>
+          </div>
+        </div>
+
+        <div class="details-actions">
+          <button class="btn btn-primary" id="detailsPlayBtn">▶ تشغيل الآن</button>
+          <div class="more-menu-wrap">
+            <button class="more-btn" id="detailsMoreBtn" aria-label="إعدادات الجودة والسرعة والدبلجة" aria-expanded="false">⋮</button>
+            <div class="more-menu-popover" id="playbackMenu" hidden>
+              <div class="menu-group">
+                <span class="menu-label">الجودة</span>
+                <div class="menu-chips" id="qualityChips"></div>
+              </div>
+              <div class="menu-group">
+                <span class="menu-label">السرعة</span>
+                <div class="menu-chips" id="speedChips"></div>
+              </div>
+              <div class="menu-group">
+                <span class="menu-label">الدبلجة / الترجمة</span>
+                <div class="menu-chips" id="audioChips"></div>
+              </div>
+              <div class="menu-group">
+                <button class="btn btn-primary full" id="menuDownloadBtn" style="min-height:38px;font-size:12px">⬇ تحميل للمشاهدة بدون نت</button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-glass" id="detailsListBtn">+ قائمتي</button>
+          <button class="btn btn-glass" id="detailsShareBtn">🔗 نسخ الرابط</button>
+        </div>
+        <p class="playback-summary" id="playbackSummary"></p>
+
+        <h3 class="details-subhead">القصة والشرح</h3>
+        <p id="detailsOverview" class="details-overview"></p>
+
+        <h3 class="details-subhead">الممثلون وأبطال العمل</h3>
+        <div class="actors-row" id="detailsCastRow"></div>
+
+        <!-- 6 Verified Free Open Embed Servers -->
+        <h3 class="details-subhead">السيرفرات والمشاهدة (6 سيرفرات مفتوحة)</h3>
+        <div class="server-row" id="serverRow">
+          <button class="chip server-chip active" data-server="vidsrc"><strong>سيرفر 1</strong><small>VidSrc • 1080p</small></button>
+          <button class="chip server-chip" data-server="vidsrc_me"><strong>سيرفر 2</strong><small>VidSrc.to • 1080p</small></button>
+          <button class="chip server-chip" data-server="superembed"><strong>سيرفر 3</strong><small>MultiEmbed • HD</small></button>
+          <button class="chip server-chip" data-server="vidlink"><strong>سيرفر 4</strong><small>VidLink • 4K/HD</small></button>
+          <button class="chip server-chip" data-server="autoembed"><strong>سيرفر 5</strong><small>AutoEmbed • 1080p</small></button>
+          <button class="chip server-chip" data-server="twoembed"><strong>سيرفر 6</strong><small>2Embed • HD</small></button>
+        </div>
+
+        <!-- Official Verified Publisher Card -->
+        <div class="publisher-card">
+          <div class="publisher-head">
+            <img src="assets/vn-logo.png" alt="نجم فيلم" class="publisher-avatar" />
+            <div class="publisher-info">
+              <div class="publisher-name">نجم فيلم <span class="verified-badge">✓</span> <span class="official-pill">OFFICIAL</span></div>
+              <div class="muted">NEGM FILM • شركة النجم للأفلام العالمية</div>
+            </div>
+            <button class="btn publisher-follow" id="publisherFollowBtn">متابعة</button>
+          </div>
+          <div class="publisher-stats">
+            <div><strong id="publisherWorksCount">14+</strong><span>أعمال متاحة</span></div>
+            <div><strong>1M+</strong><span>متابع</span></div>
+            <div><strong>100%</strong><span>قناة موثقة</span></div>
+          </div>
+        </div>
+
+        <!-- TV Seasons & Episodes -->
+        <div id="episodesBox" class="episodes-box" hidden>
+          <div class="chips-row" id="seasonsChips"></div>
+          <div class="episodes-grid" id="episodesGrid"></div>
+        </div>
+
+        <!-- Video Player -->
+        <div class="player-frame" id="playerSection">
+          <iframe id="playerIframe" src="" referrerpolicy="origin" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+          <div class="player-overlay-bar" id="playerOverlayBar" role="toolbar" aria-label="أدوات المشغل">
+            <button type="button" class="player-overlay-btn" id="playerPipBtn" title="صورة داخل صورة (PiP)" aria-label="صورة داخل صورة">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="14" rx="2"></rect>
+                <rect x="12" y="10" width="7" height="6" rx="1" fill="currentColor"></rect>
+              </svg>
+            </button>
+            <button type="button" class="player-overlay-btn" id="playerCastBtn" title="بث إلى التلفاز (Cast)" aria-label="بث إلى التلفاز">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"></path>
+                <line x1="2" y1="20" x2="2.01" y2="20"></line>
+              </svg>
+            </button>
+            <button type="button" class="player-overlay-btn" id="playerOpenTabBtn" title="فتح في تبويب جديد" aria-label="فتح المشغل في تبويب جديد">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button class="btn btn-glass full" id="finishWatchingBtn" style="margin-top:10px">إنهاء المشاهدة والعودة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTOR PROFILE & WORKS MODAL -->
+  <div class="overlay" id="actorOverlay" hidden>
+    <div class="actor-sheet">
+      <button class="close-circle" id="closeActorBtn" aria-label="إغلاق">✕</button>
+      <div class="actor-modal-head">
+        <div class="actor-modal-avatar" id="actorModalAvatar"></div>
+        <div>
+          <h2 id="actorModalName" class="details-title"></h2>
+          <p class="gold-meta" id="actorModalRole">أفلام ومسلسلات الفنان</p>
+        </div>
+      </div>
+      <p id="actorModalBio" class="actor-modal-bio"></p>
+      <h3 class="details-subhead" id="actorWorksTitle">أبرز الأعمال</h3>
+      <div class="actor-works-grid" id="actorWorksGrid"></div>
+    </div>
+  </div>
+
+  <!-- FIRST-LAUNCH NOTIFICATION PROMPT -->
+  <div class="overlay" id="notifPromptOverlay" hidden>
+    <div class="modal-box">
+      <img src="assets/vn-logo.png" alt="VN Logo" class="modal-logo" />
+      <h3>لا تفوّت أحدث الأفلام والمسلسلات</h3>
+      <p class="muted">فعّل الإشعارات لتصلك أحدث الإصدارات العربية والمصرية والحلقات الجديدة والترشيحات.</p>
+      <div class="modal-btns">
+        <button class="btn btn-primary" id="acceptNotifPromptBtn">تفعيل الإشعارات</button>
+        <button class="btn btn-glass" id="dismissNotifPromptBtn">لاحقاً</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONE-TIME POST-VIDEO RATING PROMPT -->
+  <div class="overlay" id="ratingOverlay" hidden>
+    <div class="modal-box">
+      <img src="assets/vn-logo.png" alt="VN Logo" class="modal-logo" />
+      <h3>قيّم تجربتك مع NEGM MOVIES</h3>
+      <p class="muted">تظهر هذه الرسالة مرة واحدة فقط بعد المشاهدة.</p>
+      <div class="stars-row" id="starsRow"></div>
+      <textarea id="ratingFeedback" class="text-input" rows="2" placeholder="اكتب رأيك (اختياري)..."></textarea>
+      <div class="modal-btns">
+        <button class="btn btn-primary" id="submitRatingBtn">إرسال التقييم</button>
+        <button class="btn btn-glass" id="skipRatingBtn">تخطي</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

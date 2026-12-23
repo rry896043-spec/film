@@ -1,11 +1,30 @@
-<div align="center">
+# NEGM MOVIES VIP — شركة النجم للأفلام (Al Najm Films)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+<p align="center">
+  <img src="web/assets/vn-logo.png" alt="NEGM MOVIES VIP Logo" width="140" />
+</p>
 
-  <h1>Built with AI Studio</h2>
+منصة **NEGM MOVIES VIP** (تطبيق أندرويد أصلي بـ Kotlin + Jetpack Compose + موقع ويب متكامل متوافق مع GitHub Pages).
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **الهوية التجارية:** شركة النجم للأفلام — Al Najm Films
+- **المدير التنفيذي:** محمد أحمد نجم (Mohamed Ahmed Negm)
+- **الموقع الرسمي:** *(قيد الإعداد — أضفه من إعدادات التطبيق وملفات الويب فور جاهزيته)*
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## هيكل المشروع
 
-</div>
+- `app/` — تطبيق الأندرويد (Kotlin + Jetpack Compose + Material 3 + DataStore + Retrofit/Moshi + Coil + Safe Firebase Wrapper + نفس السيرفرات الأصلية `vidsrc.me` / `vidsrc.to` / `multiembed.mov`).
+- `web/` — موقع الويب المحدّث (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.json`, `robots.txt`, `sitemap.xml`, `404.html`) متوافق بالكامل مع **GitHub Pages**.
+- `.github/workflows/build-apk.yml` — يبني ملف `NEGM-MOVIES-VIP-debug.apk` تلقائياً باستخدام **Node 24 compatible actions** ويرفعه إلى **Artifacts** و**GitHub Releases**.
+- `.github/workflows/deploy-pages.yml` — ينشر مجلد `web/` تلقائياً على **GitHub Pages**.
+- `firebase/` — قواعد الأمان `firestore.rules` وCloud Functions لجدولة إشعارات FCM في الخلفية بدون مؤقتات JavaScript.
+
+## إعداد Firebase (اختياري)
+
+التطبيق يعمل بالكامل في **الوضع المحلي** حتى عند غياب `google-services.json` على GitHub (بدون Crash أو فشل بناء). لتفعيل السحابة وFCM وGoogle Sign-In:
+1. أضف `app/google-services.json` من مشروع Firebase الخاص بك.
+2. انشر `firebase/firestore.rules` و`firebase/functions/` على Firebase.
+3. أضف `TMDB_API_KEY` في GitHub Secrets أو مباشرة من شاشة الإعدادات داخل التطبيق/الموقع.
+
+## حقوق المحتوى
+
+© 2026 NEGM MOVIES — Al Najm Films. تخضع الأفلام والملصقات والشعارات لحقوق أصحابها وتراخيصهم.

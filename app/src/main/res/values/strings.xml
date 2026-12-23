@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">NEGM MOVIES</string>
+    <string name="brand_tagline">عالم الأفلام والمسلسلات</string>
+    <string name="brand_company">شركة النجم للأفلام • Al Najm Films</string>
+    <string name="notification_channel_movies_id">negm_movies_channel</string>
+    <string name="notification_channel_movies_name">إصدارات الأفلام والمسلسلات</string>
+    <string name="notification_channel_movies_desc">إشعارات الأفلام والمسلسلات والحلقات الجديدة والترشيحات</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_movies">الأفلام</string>
+    <string name="nav_series">المسلسلات</string>
+    <string name="nav_search">البحث</string>
+    <string name="nav_profile">حسابي</string>
+    <string name="action_watch_now">شاهد الآن</string>
+    <string name="action_my_list">قائمتي</string>
+    <string name="action_in_list">في قائمتي</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_save">حفظ</string>
+    <string name="offline_banner">لا يوجد اتصال بالإنترنت — يتم عرض الكتالوج المحفوظ</string>
+    <string name="firebase_local_mode">الوضع المحلي — أضف google-services.json لتفعيل السحابة وFCM</string>
+    <string name="firebase_cloud_connected">متصل بسحابة Firebase</string>
+    <string name="rating_dialog_title">كيف كانت تجربتك معنا؟</string>
+    <string name="rating_dialog_body">رأيك يهمنا لتطوير NEGM MOVIES VIP. قيّم المنصة الآن — ستظهر هذه الرسالة مرة واحدة فقط.</string>
+    <string name="notif_prompt_title">لا تفوّت أحدث الأعمال</string>
+    <string name="notif_prompt_body">فعّل الإشعارات لتصلك أحدث الأفلام العربية والمصرية، الحلقات الجديدة، وترشيحات سينمائية مختارة مع إمكانية ضبط ساعات الهدوء في أي وقت.</string>
+</resources>

@@ -1,0 +1,18 @@
+{
+  "name": "NEGM MOVIES VIP",
+  "short_name": "NEGM MOVIES",
+  "description": "منصة NEGM MOVIES VIP — شركة النجم للأفلام",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#E50914",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "assets/vn-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

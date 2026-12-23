@@ -1,0 +1,1068 @@
+(() => {
+  "use strict";
+
+  const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
+  const TMDB_BACKDROP = "https://image.tmdb.org/t/p/w1280";
+
+  const CURATED = [
+    { id: 693134, title: "كثيب: الجزء الثاني", originalTitle: "Dune: Part Two", overview: "يتحد بول أتريديس مع تشاني والفريمن في رحلة انتقام مصيرية ضد المتآمرين.", poster: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg", backdrop: "/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg", rating: 8.4, date: "2024-02-27", type: "movie", genres: ["خيال علمي", "مغامرة"], tags: ["featured", "top10", "popular", "recommended"] },
+    { id: 872585, title: "أوبنهايمر", originalTitle: "Oppenheimer", overview: "قصة العالم الفيزيائي الأمريكي روبرت أوبنهايمر ودوره في تطوير القنبلة الذرية.", poster: "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg", backdrop: "/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg", rating: 8.1, date: "2023-07-19", type: "movie", genres: ["دراما", "تاريخي"], tags: ["featured", "top10", "popular", "recommended"] },
+    { id: 558449, title: "المجالد 2", originalTitle: "Gladiator II", overview: "يُجبر لوشيوس على دخول الكولوسيوم لاستعادة مجد روما.", poster: "/2cxhvwyEwRlysAmRH4iodkvo0z5.jpg", backdrop: "/euYIwmwkmz95mnXvufEmbL6ovhZ.jpg", rating: 7.2, date: "2024-11-13", type: "movie", genres: ["أكشن", "دراما"], tags: ["featured", "top10", "popular"] },
+    { id: 157336, title: "بين النجوم", originalTitle: "Interstellar", overview: "فريق مستكشفين ينطلق عبر ثقب دودي لضمان بقاء البشرية.", poster: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg", backdrop: "/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg", rating: 8.4, date: "2014-11-05", type: "movie", genres: ["خيال علمي", "دراما"], tags: ["top10", "popular", "recommended"] },
+    { id: 27205, title: "استهلال", originalTitle: "Inception", overview: "مهمة مستحيلة لزرع فكرة جديدة داخل عقل رجل أعمال عبر الأحلام.", poster: "/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg", backdrop: "/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg", rating: 8.4, date: "2010-07-15", type: "movie", genres: ["أكشن", "خيال علمي"], tags: ["top10", "recommended"] },
+    { id: 155, title: "فارس الظلام", originalTitle: "The Dark Knight", overview: "مواجهة باتمان الأسطورية مع الجوكر في شوارع جوثام.", poster: "/qJ2tW6WMUDux911r6m7haRef0WH.jpg", backdrop: "/nMKdUUepR0i5zn0y1T4CsSB5chy.jpg", rating: 8.5, date: "2008-07-16", type: "movie", genres: ["أكشن", "جريمة"], tags: ["popular", "recommended"] },
+    { id: 700848, title: "كيرة والجن", originalTitle: "Kira & El Gin", overview: "ملحمة تاريخية مصرية تستعرض المقاومة الشعبية عام 1919.", poster: "", backdrop: "", rating: 7.9, date: "2022-06-30", type: "movie", genres: ["تاريخي", "أكشن"], tags: ["featured", "arabic_movies", "egyptian", "top10"] },
+    { id: 289012, title: "الفيل الأزرق", originalTitle: "The Blue Elephant", overview: "يعود الطبيب النفسي يحيى إلى مستشفى العباسية ليواجه أسراراً غامضة.", poster: "", backdrop: "", rating: 8.0, date: "2014-07-28", type: "movie", genres: ["رعب", "غموض", "إثارة"], tags: ["arabic_movies", "egyptian", "recommended"] },
+    { id: 1179831, title: "ولاد رزق 3: القاضية", originalTitle: "Sons of Rizk 3", overview: "عودة الإخوة رزق لتنفيذ عملية كبرى تغير مصيرهم إلى الأبد.", poster: "", backdrop: "", rating: 7.9, date: "2024-06-12", type: "movie", genres: ["أكشن", "جريمة"], tags: ["featured", "arabic_movies", "egyptian", "top10"] },
+    { id: 447332, title: "مكان هادئ", originalTitle: "A Quiet Place", overview: "عائلة تضطر للعيش في صمت مطبق للاختباء من مخلوقات تصطاد عبر الصوت.", poster: "/nAU74GmpUk7t5iklEp3bufwDq4n.jpg", backdrop: "/roYyPiQDQKmIKUEhO912693tSja.jpg", rating: 7.4, date: "2018-04-03", type: "movie", genres: ["رعب", "إثارة", "دراما"], tags: ["popular", "recommended"] },
+    { id: 138843, title: "الشعوذة", originalTitle: "The Conjuring", overview: "محققان في الظواهر الخارقة يسعيان لإنقاذ عائلة من حضور مظلم في منزل معزول.", poster: "/wVYREutTvI2tmxr6ujrHT704wGF.jpg", backdrop: "", rating: 7.5, date: "2013-07-18", type: "movie", genres: ["رعب", "غموض", "إثارة"], tags: ["popular", "recommended"] },
+    { id: 419430, title: "اخرج", originalTitle: "Get Out", overview: "زيارة شاب لعائلة صديقته تتحول تدريجياً إلى كابوس نفسي مرعب.", poster: "/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg", backdrop: "", rating: 7.6, date: "2017-02-24", type: "movie", genres: ["رعب", "غموض", "إثارة"], tags: ["popular", "recommended"] },
+    { id: 18785, title: "صداع الكحول", originalTitle: "The Hangover", overview: "ثلاثة أصدقاء يستيقظون في لاس فيغاس دون ذكرى لليلة السابقة بحثاً عن العريس المفقود.", poster: "/uluhlXubGu1VxU63X9VHCLWDAYP.jpg", backdrop: "", rating: 7.3, date: "2009-06-05", type: "movie", genres: ["كوميدي"], tags: ["popular"] },
+    { id: 533535, title: "ديدبول وولفرين", originalTitle: "Deadpool & Wolverine", overview: "مغامرة أكشن كوميدية صاخبة برفقة ولفرين لإنقاذ العالم.", poster: "/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg", backdrop: "/yDHYTfA3R0jFYba16jBB1ef8oIt.jpg", rating: 7.7, date: "2024-07-24", type: "movie", genres: ["أكشن", "كوميدي", "خيال علمي"], tags: ["top10", "popular"] },
+    { id: 519182, title: "أنا الحقير 4", originalTitle: "Despicable Me 4", overview: "غرو وعائلته يواجهون خصماً جديداً في مغامرة كوميدية مليئة بالمواقف الطريفة.", poster: "/wWba3TaojhK7NdycRhoQpsG0FaH.jpg", backdrop: "/lgkPzcOSnTvjeMnuFzozRO5HHw1.jpg", rating: 7.1, date: "2024-06-20", type: "movie", genres: ["كوميدي", "مغامرة"], tags: ["popular"] },
+    { id: 1396, title: "اختلال ضال", originalTitle: "Breaking Bad", overview: "تحول مدرس كيمياء إلى إمبراطورية غامضة لتأمين مستقبل عائلته.", poster: "/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg", backdrop: "/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg", rating: 8.9, date: "2008-01-20", type: "tv", genres: ["دراما", "جريمة"], tags: ["featured", "top10", "popular_tv", "recommended"] },
+    { id: 66732, title: "أشياء غريبة", originalTitle: "Stranger Things", overview: "اختفاء فتى يكشف عن تجارب سرية وقوى خارقة في بلدة هادئة.", poster: "/49WJfeN0moxb9IPfGn8AIqMGskD.jpg", backdrop: "/56v2KjBlU4XaOv9rVYEQypROD7P.jpg", rating: 8.6, date: "2016-07-15", type: "tv", genres: ["خيال علمي", "غموض"], tags: ["top10", "popular_tv"] },
+    { id: 60574, title: "بيكي بلايندرز", originalTitle: "Peaky Blinders", overview: "صعود عائلة شيلبي في برمنغهام بعد الحرب العالمية الأولى.", poster: "/vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg", backdrop: "/wiE9doxiLwq3WCGamDIOb2PqBqc.jpg", rating: 8.5, date: "2013-09-12", type: "tv", genres: ["جريمة", "دراما"], tags: ["popular_tv", "recommended"] },
+    { id: 235484, title: "الحشاشين", originalTitle: "The Assassins", overview: "دراما تاريخية عربية عن قصة حسن الصباح وصعود طائفة الحشاشين.", poster: "", backdrop: "", rating: 8.4, date: "2024-03-11", type: "tv", genres: ["تاريخي", "دراما"], tags: ["arabic_series", "popular_tv", "top10"] },
+    { id: 219024, title: "جعفر العمدة", originalTitle: "Gaafar El Omda", overview: "رحلة بحث درامية مشوقة تمتد تسعة عشر عاماً في حي السيدة زينب.", poster: "", backdrop: "", rating: 7.7, date: "2023-03-23", type: "tv", genres: ["دراما", "إثارة"], tags: ["arabic_series", "popular_tv"] },
+    { id: 1402, title: "الموتى السائرون", originalTitle: "The Walking Dead", overview: "مجموعة من الناجين تقاتل للبقاء في عالم اجتاحته جحافل الموتى الأحياء.", poster: "", backdrop: "", rating: 8.1, date: "2010-10-31", type: "tv", genres: ["رعب", "دراما", "أكشن"], tags: ["popular_tv"] },
+    { id: 72844, title: "مطاردة منزل هيل", originalTitle: "The Haunting of Hill House", overview: "أشقاء يجتمعون مجدداً لمواجهة أشباح الماضي من منزل طفولتهم.", poster: "", backdrop: "", rating: 8.1, date: "2018-10-12", type: "tv", genres: ["رعب", "دراما", "غموض"], tags: ["popular_tv", "recommended"] },
+    { id: 119051, title: "وينزداي", originalTitle: "Wednesday", overview: "وينزداي آدامز تحل جرائم غريبة في أكاديمية نيفرمور بأسلوب كوميدي مظلم.", poster: "/9PFonBhy4cQy7Jz20NpMygczOkv.jpg", backdrop: "/iHSwvRVsRyxpX7FE7GbviaDvgGZ.jpg", rating: 8.4, date: "2022-11-23", type: "tv", genres: ["كوميدي", "رعب", "غموض"], tags: ["popular_tv", "top10", "recommended"] },
+    { id: 1668, title: "فريندز", originalTitle: "Friends", overview: "ستة أصدقاء في نيويورك يعيشون مواقف كوميدية لا تُنسى.", poster: "/2koX1xLkpTQM4IZebYvKysFW1Nh.jpg", backdrop: "/l0qVZIpXtIo7km9u5Yqh0nKPOr5.jpg", rating: 8.4, date: "1994-09-22", type: "tv", genres: ["كوميدي", "دراما"], tags: ["popular_tv", "recommended"] },
+    { id: 2316, title: "المكتب", originalTitle: "The Office", overview: "كوميديا ساخرة ترصد اليوميات الطريفة لموظفي شركة ورق.", poster: "/7DJKHzAi83BmQrWLrYYOqcoKfhR.jpg", backdrop: "/vNpuAxGTl9HsUbHqam3E9CzqCvX.jpg", rating: 8.6, date: "2005-03-24", type: "tv", genres: ["كوميدي"], tags: ["popular_tv"] }
+  ];
+
+  const ACTORS = [
+    { id: 10001, name: "كريم عبد العزيز", role: "أحمد كيرة / يحيى", photo: "", bio: "نجم مصري بارز قدم العديد من أنجح الأفلام والمسلسلات العربية منها كيرة والجن والفيل الأزرق والحشاشين والاختيار." },
+    { id: 10002, name: "أحمد عز", role: "عبد القادر الجن / رضا", photo: "", bio: "ممثل مصري متميز اشتهر بأدوار الأكشن والدراما في سلسلة ولاد رزق وفيلم كيرة والجن." },
+    { id: 1190668, name: "Timothée Chalamet", role: "Paul Atreides", photo: "/BE2sdjpgsa2rNTFa66f7upkaOP.jpg", bio: "ممثل أمريكي-فرنسي اشتهر ببطولة فيلم Dune: Part Two وأعمال درامية عالمية حصدت إشادة النقاد." },
+    { id: 2037, name: "Cillian Murphy", role: "Oppenheimer / Thomas Shelby", photo: "/dm6V24NjjvjMiCtbMkc8Y2WPm2e.jpg", bio: "ممثل أيرلندي حائز على الأوسكار عن دوره في Oppenheimer وبطل مسلسل Peaky Blinders." },
+    { id: 17419, name: "Bryan Cranston", role: "Walter White", photo: "/aGSvB6uU4M9mP1c0L6h9Y1e8f8K.jpg", bio: "ممثل أمريكي شهير بدوره الأيقوني والتر وايت في مسلسل Breaking Bad." },
+    { id: 6193, name: "Leonardo DiCaprio", role: "Dom Cobb", photo: "/wo2hJpn04vbtmh0B9utCFdsQhxM.jpg", bio: "نجم هوليوود حائز على الأوسكار وبطل فيلم Inception ومجموعة من أعظم أفلام السينما." },
+    { id: 3894, name: "Christian Bale", role: "Bruce Wayne / Batman", photo: "/qCpZn2e3dimwbryLnqxZuI88PTi.jpg", bio: "ممثل بريطاني حائز على الأوسكار اشتهر بدور باتمان في ثلاثية The Dark Knight." },
+    { id: 10003, name: "كريم محمود عبد العزيز", role: "ممثل", photo: "", bio: "ممثل مصري متميز قدم أدواراً درامية وكوميدية وتاريخية ناجحة في السينما والتلفزيون." },
+    { id: 10004, name: "محمد رمضان", role: "جعفر العمدة", photo: "", bio: "ممثل ومغني مصري حقق نجاحات جماهيرية ضخمة أبرزها مسلسل جعفر العمدة." },
+    { id: 10297, name: "Matthew McConaughey", role: "Cooper", photo: "/e9ZHRY5ShaftL2o2bG4A0hK6nT8.jpg", bio: "ممثل أمريكي حائز على الأوسكار وبطل فيلم الخيال العلمي Interstellar." },
+    { id: 505710, name: "Zendaya", role: "Chani", photo: "/3WdOloKpoaGav9uF9mH9zF1s7kR.jpg", bio: "ممثلة ومغنية أمريكية بارزة شاركت في بطولة Dune: Part Two." }
+  ];
+
+  const MEDIA_ACTORS = {
+    693134: [1190668, 505710],
+    872585: [2037],
+    558449: [1190668],
+    157336: [10297],
+    27205: [6193, 2037],
+    155: [3894, 2037],
+    700848: [10001, 10002],
+    289012: [10001],
+    1179831: [10002],
+    1396: [17419],
+    60574: [2037],
+    235484: [10001, 10003],
+    219024: [10004]
+  };
+
+  const PLAYBACK_QUALITIES = ["تلقائي", "1080p", "720p", "480p", "4K"];
+  const PLAYBACK_SPEEDS = ["0.5x", "0.75x", "1x", "1.25x", "1.5x", "2x"];
+  const PLAYBACK_AUDIOS = ["مترجم عربي", "مدبلج عربي", "إنجليزي", "الأصلي"];
+
+  const state = {
+    catalog: [...CURATED],
+    heroIndex: 0,
+    heroLayer: "A",
+    heroTimer: null,
+    activeItem: null,
+    activeServer: "vidsrc",
+    season: 1,
+    episode: 1,
+    searchType: "all",
+    activeRoute: "home",
+    gridGenre: "الكل",
+    gridSort: "rating",
+    selectedStars: 5,
+    tmdbKey: localStorage.getItem("negm_tmdb_key") || "",
+    siteBaseUrl: localStorage.getItem("negm_site_url") || "",
+    watchlist: readJson("negm_watchlist", []),
+    continueList: readJson("negm_continue", []),
+    notifications: readJson("negm_notifications", []),
+    playbackOptions: readJson("negm_playback_options", { quality: "1080p", speed: "1x", audio: "مترجم عربي" }),
+    hasRated: localStorage.getItem("negm_has_rated") === "true",
+    hasPromptedNotif: localStorage.getItem("negm_notif_prompted") === "true"
+  };
+
+  function readJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; }
+  }
+  function saveJson(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  function normalizeAr(str) {
+    return String(str || "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, "")
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .replace(/[^a-z0-9\u0600-\u06FF\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function extractCoreQuery(q) {
+    const noise = new Set(["فيلم", "مسلسل", "مشاهده", "علي", "على", "موقع", "نيجم", "نجم", "موفيز", "movie", "series", "watch", "negm"]);
+    const parts = normalizeAr(q).split(" ").filter((w) => w && !noise.has(w));
+    return parts.length ? parts.join(" ") : normalizeAr(q);
+  }
+
+  function makeSlug(item) {
+    const base = (item.originalTitle || item.title)
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
+    return base ? `${item.id}-${base}` : String(item.id);
+  }
+
+  function buildShareUrl(item) {
+    const base = (state.siteBaseUrl || window.location.origin + window.location.pathname).replace(/\/$/, "");
+    return `${base}#/${item.type}/${makeSlug(item)}`;
+  }
+
+  // 6 verified free TMDB-native streaming servers (preserving original 3 exact URLs)
+  function buildEmbedUrl(item, server, s, e) {
+    const id = item.id;
+    const isTv = item.type === "tv";
+    if (server === "vidsrc") {
+      return isTv ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${s}&episode=${e}` : `https://vidsrc.me/embed/movie?tmdb=${id}`;
+    }
+    if (server === "vidsrc_me") {
+      return isTv ? `https://vidsrc.to/embed/tv/${id}/${s}/${e}` : `https://vidsrc.to/embed/movie/${id}`;
+    }
+    if (server === "vidlink") {
+      return isTv ? `https://vidlink.pro/tv/${id}/${s}/${e}` : `https://vidlink.pro/movie/${id}`;
+    }
+    if (server === "autoembed") {
+      return isTv ? `https://autoembed.co/tv/tmdb/${id}/${s}/${e}` : `https://autoembed.co/movie/tmdb/${id}`;
+    }
+    if (server === "twoembed") {
+      return isTv ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}` : `https://www.2embed.cc/embed/${id}`;
+    }
+    return isTv ? `https://multiembed.mov/?video_id=${id}&tmdb=1&s=${s}&e=${e}` : `https://multiembed.mov/?video_id=${id}&tmdb=1`;
+  }
+
+  function resolveImg(path, isBackdrop) {
+    if (!path) return "";
+    return path.startsWith("http") ? path : (isBackdrop ? TMDB_BACKDROP : TMDB_IMG) + path;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.hidden = true; }, 2800);
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function createCard(item) {
+    const el = document.createElement("article");
+    el.className = "card";
+    const img = resolveImg(item.poster, false);
+    const posterHtml = img
+      ? `<img src="${img}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="card-fallback" style="display:none"><img src="assets/vn-logo.png" alt=""><span>${escapeHtml(item.title)}</span></div>`
+      : `<div class="card-fallback"><img src="assets/vn-logo.png" alt=""><span>${escapeHtml(item.title)}</span></div>`;
+    el.innerHTML = `
+      <div class="card-poster">
+        ${posterHtml}
+        <span class="card-badge ${item.type === "tv" ? "tv" : ""}">${item.type === "tv" ? "مسلسل" : "فيلم"}</span>
+        <span class="card-rating">★ ${Number(item.rating || 0).toFixed(1)}</span>
+      </div>
+      <div class="card-title">${escapeHtml(item.title)}</div>`;
+    el.onclick = () => openDetails(item);
+    return el;
+  }
+
+  function renderRow(id, items) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = "";
+    items.forEach((item) => el.appendChild(createCard(item)));
+  }
+
+  function renderHome() {
+    const featured = state.catalog.filter((i) => i.tags?.includes("featured")).slice(0, 6);
+    renderHero(featured);
+    const stories = document.getElementById("storiesStrip");
+    stories.innerHTML = "";
+    state.catalog.slice(0, 10).forEach((item) => {
+      const img = resolveImg(item.poster, false) || "assets/vn-logo.png";
+      const s = document.createElement("div");
+      s.className = "story-item";
+      s.innerHTML = `<div class="story-ring"><img src="${img}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.src='assets/vn-logo.png'"></div><div class="story-name">${escapeHtml(item.title)}</div>`;
+      s.onclick = () => openDetails(item);
+      stories.appendChild(s);
+    });
+
+    const top10 = document.getElementById("top10Row");
+    top10.innerHTML = "";
+    state.catalog.slice(0, 10).forEach((item, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "top10-card";
+      wrap.innerHTML = `<span class="top10-num">${idx + 1}</span>`;
+      wrap.appendChild(createCard(item));
+      wrap.onclick = () => openDetails(item);
+      top10.appendChild(wrap);
+    });
+
+    renderRow("arabicMoviesRow", state.catalog.filter((i) => i.tags?.includes("arabic_movies")));
+    renderRow("egyptianMoviesRow", state.catalog.filter((i) => i.tags?.includes("egyptian")));
+    renderRow("arabicSeriesRow", state.catalog.filter((i) => i.tags?.includes("arabic_series")));
+    renderRow("popularMoviesRow", state.catalog.filter((i) => i.type === "movie"));
+    renderRow("popularSeriesRow", state.catalog.filter((i) => i.type === "tv"));
+    renderRow("recommendedRow", [...state.catalog].sort((a, b) => (b.rating || 0) - (a.rating || 0)));
+    renderActorsRow("actorsHomeRow", ACTORS);
+
+    const cwSec = document.getElementById("continueSection");
+    cwSec.hidden = state.continueList.length === 0;
+    renderRow("continueRow", state.continueList);
+
+    const wlSec = document.getElementById("watchlistHomeSection");
+    wlSec.hidden = state.watchlist.length === 0;
+    renderRow("watchlistHomeRow", state.watchlist);
+  }
+
+  function createActorCard(actor) {
+    const el = document.createElement("article");
+    el.className = "actor-card";
+    const img = resolveImg(actor.photo, false);
+    const initial = escapeHtml((actor.name || "ن").slice(0, 1));
+    const avatarHtml = img
+      ? `<img src="${img}" alt="${escapeHtml(actor.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="actor-initial" style="display:none">${initial}</div>`
+      : `<div class="actor-initial">${initial}</div>`;
+    el.innerHTML = `
+      <div class="actor-avatar">${avatarHtml}</div>
+      <div class="actor-name">${escapeHtml(actor.name)}</div>
+      <div class="actor-role">${escapeHtml(actor.role || "فنان")}</div>`;
+    el.onclick = () => openActorModal(actor);
+    return el;
+  }
+
+  function renderActorsRow(containerId, actors) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = "";
+    actors.forEach((a) => el.appendChild(createActorCard(a)));
+  }
+
+  function castForMedia(mediaId) {
+    const ids = MEDIA_ACTORS[mediaId];
+    if (ids && ids.length) {
+      return ids.map((id) => ACTORS.find((a) => a.id === id)).filter(Boolean);
+    }
+    return ACTORS.slice(0, 4);
+  }
+
+  function creditsForActor(actorId) {
+    const matchedIds = Object.keys(MEDIA_ACTORS)
+      .filter((mid) => MEDIA_ACTORS[mid].includes(actorId))
+      .map(Number);
+    const found = state.catalog.filter((item) => matchedIds.includes(item.id));
+    return found.length ? found : state.catalog.slice(0, 4);
+  }
+
+  function renderPlaybackSummary() {
+    const el = document.getElementById("playbackSummary");
+    if (!el) return;
+    const o = state.playbackOptions;
+    el.textContent = `إعدادات العرض: ${o.quality} • ${o.speed} • ${o.audio}`;
+  }
+
+  function renderPlaybackMenu() {
+    const bindChips = (containerId, options, key) => {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = "";
+      options.forEach((val) => {
+        const b = document.createElement("button");
+        b.className = `chip ${state.playbackOptions[key] === val ? "active" : ""}`;
+        b.textContent = val;
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          state.playbackOptions[key] = val;
+          saveJson("negm_playback_options", state.playbackOptions);
+          renderPlaybackMenu();
+          renderPlaybackSummary();
+          showToast(`تم التحديث: ${val}`);
+        };
+        box.appendChild(b);
+      });
+    };
+    bindChips("qualityChips", PLAYBACK_QUALITIES, "quality");
+    bindChips("speedChips", PLAYBACK_SPEEDS, "speed");
+    bindChips("audioChips", PLAYBACK_AUDIOS, "audio");
+    renderPlaybackSummary();
+  }
+
+  async function openActorModal(actor) {
+    const avatarEl = document.getElementById("actorModalAvatar");
+    const img = resolveImg(actor.photo, false);
+    const initial = escapeHtml((actor.name || "ن").slice(0, 1));
+    avatarEl.innerHTML = img
+      ? `<img src="${img}" alt="${escapeHtml(actor.name)}" onerror="this.remove();document.getElementById('actorModalAvatar').textContent='${initial}'">`
+      : initial;
+
+    document.getElementById("actorModalName").textContent = actor.name;
+    document.getElementById("actorModalRole").textContent = actor.role || "أفلام ومسلسلات الفنان";
+    document.getElementById("actorModalBio").textContent =
+      actor.bio || "فنان متميز شارك في مجموعة من أبرز الأعمال السينمائية والتلفزيونية على منصة NEGM MOVIES VIP.";
+
+    const renderWorks = (works) => {
+      document.getElementById("actorWorksTitle").textContent = `أبرز الأعمال (${works.length})`;
+      const grid = document.getElementById("actorWorksGrid");
+      grid.innerHTML = "";
+      works.forEach((work) => {
+        const card = createCard(work);
+        card.onclick = () => {
+          document.getElementById("actorOverlay").hidden = true;
+          openDetails(work);
+        };
+        grid.appendChild(card);
+      });
+    };
+
+    renderWorks(creditsForActor(actor.id));
+    document.getElementById("actorOverlay").hidden = false;
+
+    if (state.tmdbKey && !(actor.id >= 10000 && actor.id < 11000)) {
+      try {
+        const [pRes, cRes] = await Promise.all([
+          fetch(`https://api.themoviedb.org/3/person/${actor.id}?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`),
+          fetch(`https://api.themoviedb.org/3/person/${actor.id}/combined_credits?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`)
+        ]);
+        if (pRes.ok) {
+          const p = await pRes.json();
+          if (p.biography) document.getElementById("actorModalBio").textContent = p.biography;
+        }
+        if (cRes.ok) {
+          const c = await cRes.json();
+          const works = (c.cast || [])
+            .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+            .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+            .slice(0, 12)
+            .map((r) => ({
+              id: r.id,
+              title: r.title || r.name,
+              originalTitle: r.original_title || r.original_name || r.title || r.name,
+              overview: r.overview || "",
+              poster: r.poster_path || "",
+              backdrop: r.backdrop_path || "",
+              rating: r.vote_average || 0,
+              date: r.release_date || r.first_air_date || "",
+              type: r.media_type,
+              genres: []
+            }));
+          if (works.length) renderWorks(works);
+        }
+      } catch {}
+    }
+  }
+
+  function renderHero(items) {
+    if (!items.length) return;
+    const setSlide = (idx) => {
+      state.heroIndex = idx;
+      const item = items[idx];
+      const bg = resolveImg(item.backdrop || item.poster, true) || "assets/hero-backdrop.jpg";
+
+      const layerA = document.getElementById("heroBackdropA");
+      const layerB = document.getElementById("heroBackdropB");
+      const nextLayer = state.heroLayer === "A" ? layerB : layerA;
+      const prevLayer = state.heroLayer === "A" ? layerA : layerB;
+      state.heroLayer = state.heroLayer === "A" ? "B" : "A";
+      nextLayer.style.backgroundImage = `url("${bg}")`;
+      nextLayer.classList.add("is-active");
+      prevLayer.classList.remove("is-active");
+
+      const content = document.getElementById("heroContent");
+      if (content) {
+        content.classList.remove("fade-in");
+        void content.offsetWidth;
+        content.classList.add("fade-in");
+      }
+
+      document.getElementById("heroBadge").textContent = `حصري • ★ ${Number(item.rating || 0).toFixed(1)}`;
+      document.getElementById("heroTitle").textContent = item.title;
+      document.getElementById("heroMeta").textContent = `${(item.date || "").slice(0, 4)} • ${item.type === "tv" ? "مسلسل" : "فيلم"} • ${(item.genres || []).join(" / ")}`;
+      document.getElementById("heroOverview").textContent = item.overview || "";
+      document.getElementById("heroPlayBtn").onclick = () => openDetails(item);
+      document.getElementById("heroDetailsBtn").onclick = () => openDetails(item);
+      document.getElementById("heroListBtn").textContent = isInWatchlist(item) ? "✓ في قائمتي" : "+ قائمتي";
+      document.getElementById("heroListBtn").onclick = () => {
+        toggleWatchlist(item);
+        document.getElementById("heroListBtn").textContent = isInWatchlist(item) ? "✓ في قائمتي" : "+ قائمتي";
+      };
+
+      const dots = document.getElementById("heroDots");
+      dots.innerHTML = "";
+      items.forEach((_, i) => {
+        const d = document.createElement("div");
+        d.className = `hero-dot ${i === idx ? "active" : ""}`;
+        d.onclick = () => { clearInterval(state.heroTimer); setSlide(i); startHero(items); };
+        dots.appendChild(d);
+      });
+    };
+    setSlide(0);
+    startHero(items);
+    function startHero(list) {
+      clearInterval(state.heroTimer);
+      state.heroTimer = setInterval(() => setSlide((state.heroIndex + 1) % list.length), 5200);
+    }
+  }
+
+  function isInWatchlist(item) {
+    return state.watchlist.some((w) => w.id === item.id && w.type === item.type);
+  }
+
+  function toggleWatchlist(item) {
+    if (isInWatchlist(item)) {
+      state.watchlist = state.watchlist.filter((w) => !(w.id === item.id && w.type === item.type));
+      showToast("تمت الإزالة من قائمتي");
+    } else {
+      state.watchlist.unshift(item);
+      showToast("تمت الإضافة إلى قائمتي");
+    }
+    saveJson("negm_watchlist", state.watchlist);
+    renderHome();
+  }
+
+  function openDetails(item) {
+    state.activeItem = item;
+    state.season = 1;
+    state.episode = 1;
+    state.activeServer = "vidsrc";
+
+    const bg = resolveImg(item.backdrop || item.poster, true) || "assets/hero-backdrop.jpg";
+    document.getElementById("detailsBackdrop").style.backgroundImage = `url("${bg}")`;
+    const posterEl = document.getElementById("detailsPoster");
+    posterEl.src = resolveImg(item.poster, false) || "assets/vn-logo.png";
+    document.getElementById("detailsTitle").textContent = item.title;
+    document.getElementById("detailsOriginal").textContent = item.originalTitle !== item.title ? item.originalTitle : "";
+    document.getElementById("detailsMeta").textContent = `${(item.date || "").slice(0, 4)} • ${item.type === "tv" ? "مسلسل" : "فيلم"} • ★ ${Number(item.rating || 0).toFixed(1)}`;
+    document.getElementById("detailsSlug").textContent = `/${item.type}/${makeSlug(item)}`;
+    document.getElementById("detailsOverview").textContent = item.overview || "";
+    document.getElementById("detailsListBtn").textContent = isInWatchlist(item) ? "✓ في قائمتي" : "+ قائمتي";
+
+    // Render playback options menu & cast immediately
+    renderPlaybackMenu();
+    document.getElementById("playbackMenu").hidden = true;
+    document.getElementById("detailsMoreBtn").setAttribute("aria-expanded", "false");
+    renderActorsRow("detailsCastRow", castForMedia(item.id));
+
+    if (state.tmdbKey) {
+      fetch(`https://api.themoviedb.org/3/${item.type}/${item.id}/credits?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const remoteCast = (data?.cast || []).slice(0, 12).map((c) => ({
+            id: c.id,
+            name: c.name || c.original_name || "",
+            role: c.character || "ممثل",
+            photo: c.profile_path || "",
+            bio: ""
+          }));
+          if (remoteCast.length && state.activeItem?.id === item.id) {
+            renderActorsRow("detailsCastRow", remoteCast);
+          }
+        })
+        .catch(() => {});
+    }
+
+    // Update page title & slug hash for SEO / shareable links
+    document.title = `${item.title} | NEGM MOVIES VIP`;
+    window.location.hash = `/${item.type}/${makeSlug(item)}`;
+
+    // Record continue watching
+    state.continueList = [item, ...state.continueList.filter((c) => c.id !== item.id)].slice(0, 12);
+    saveJson("negm_continue", state.continueList);
+
+    // Server buttons
+    document.querySelectorAll("#serverRow .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.server === state.activeServer);
+      b.onclick = () => {
+        state.activeServer = b.dataset.server;
+        document.querySelectorAll("#serverRow .chip").forEach((x) => x.classList.toggle("active", x === b));
+        document.getElementById("playerIframe").src = buildEmbedUrl(item, state.activeServer, state.season, state.episode);
+      };
+    });
+
+    // Episodes for TV
+    const epBox = document.getElementById("episodesBox");
+    if (item.type === "tv") {
+      epBox.hidden = false;
+      const seasonsEl = document.getElementById("seasonsChips");
+      const epsEl = document.getElementById("episodesGrid");
+      seasonsEl.innerHTML = "";
+      [1, 2, 3].forEach((sn) => {
+        const b = document.createElement("button");
+        b.className = `chip ${sn === state.season ? "active" : ""}`;
+        b.textContent = `الموسم ${sn}`;
+        b.onclick = () => {
+          state.season = sn;
+          state.episode = 1;
+          seasonsEl.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === b));
+          document.getElementById("playerIframe").src = buildEmbedUrl(item, state.activeServer, state.season, state.episode);
+        };
+        seasonsEl.appendChild(b);
+      });
+      epsEl.innerHTML = "";
+      for (let ep = 1; ep <= 10; ep++) {
+        const b = document.createElement("button");
+        b.className = `chip ${ep === state.episode ? "active" : ""}`;
+        b.textContent = `الحلقة ${ep}`;
+        b.onclick = () => {
+          state.episode = ep;
+          epsEl.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === b));
+          document.getElementById("playerIframe").src = buildEmbedUrl(item, state.activeServer, state.season, state.episode);
+        };
+        epsEl.appendChild(b);
+      }
+    } else {
+      epBox.hidden = true;
+    }
+
+    document.getElementById("playerIframe").src = buildEmbedUrl(item, state.activeServer, state.season, state.episode);
+    document.getElementById("detailsOverlay").hidden = false;
+  }
+
+  function closeDetails(triggerRating) {
+    document.getElementById("detailsOverlay").hidden = true;
+    document.getElementById("playerIframe").src = "";
+    document.title = "NEGM MOVIES VIP — شركة النجم للأفلام";
+    if (triggerRating && !state.hasRated) {
+      openRatingPrompt();
+    }
+    renderHome();
+  }
+
+  function openRatingPrompt() {
+    const row = document.getElementById("starsRow");
+    row.innerHTML = "";
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement("button");
+      b.className = `star-btn ${i <= state.selectedStars ? "active" : ""}`;
+      b.textContent = "★";
+      b.onclick = () => {
+        state.selectedStars = i;
+        row.querySelectorAll(".star-btn").forEach((s, idx) => s.classList.toggle("active", idx < i));
+      };
+      row.appendChild(b);
+    }
+    document.getElementById("ratingOverlay").hidden = false;
+  }
+
+  function switchRoute(route) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    document.querySelectorAll("[data-route]").forEach((b) => b.classList.toggle("active", b.dataset.route === route));
+
+    if (route === "home") {
+      document.getElementById("view-home").classList.add("active");
+    } else if (route === "movies" || route === "series" || route === "watchlist") {
+      document.getElementById("view-grid").classList.add("active");
+      if (state.activeRoute !== route) {
+        state.gridGenre = "الكل";
+        state.gridSort = "rating";
+      }
+      state.activeRoute = route;
+      renderGridView(route);
+    } else if (route === "notifications") {
+      state.activeRoute = route;
+      document.getElementById("view-notifications").classList.add("active");
+      renderNotifications();
+    } else if (route === "settings") {
+      state.activeRoute = route;
+      document.getElementById("view-settings").classList.add("active");
+    } else {
+      state.activeRoute = route;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const PRIMARY_GENRES = ["أكشن", "دراما", "كوميدي", "رعب"];
+  function renderGridView(route) {
+    const heading = route === "movies" ? "جميع الأفلام" : route === "series" ? "جميع المسلسلات" : "قائمتي المفضلة";
+    document.getElementById("gridHeading").textContent = heading;
+    const baseItems = route === "movies" ? state.catalog.filter((i) => i.type === "movie")
+      : route === "series" ? state.catalog.filter((i) => i.type === "tv")
+      : state.watchlist;
+
+    const counts = {};
+    baseItems.forEach((it) => (it.genres || []).forEach((g) => { counts[g] = (counts[g] || 0) + 1; }));
+    const extraGenres = Object.keys(counts).filter((g) => !PRIMARY_GENRES.includes(g));
+    const orderedGenres = ["الكل", ...PRIMARY_GENRES, ...extraGenres];
+
+    const genreIcons = { "الكل": "⊞", "أكشن": "🔥", "دراما": "🎬", "كوميدي": "😄", "رعب": "👻" };
+    const genresRow = document.getElementById("gridGenres");
+    if (genresRow) {
+      genresRow.innerHTML = "";
+      orderedGenres.forEach((g) => {
+        const count = g === "الكل" ? baseItems.length : (counts[g] || 0);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.role = "tab";
+        btn.setAttribute("aria-selected", String(state.gridGenre === g));
+        btn.className = `chip ${state.gridGenre === g ? "active" : ""}`;
+        const icon = genreIcons[g] ? `<span>${genreIcons[g]}</span>` : "";
+        btn.innerHTML = `${icon}<span>${escapeHtml(g)}</span><span class="chip-count">(${count})</span>`;
+        btn.onclick = () => {
+          state.gridGenre = state.gridGenre === g && g !== "الكل" ? "الكل" : g;
+          renderGridView(route);
+        };
+        genresRow.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll("#gridSortRow .sort-chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.sort === state.gridSort);
+      btn.onclick = () => {
+        state.gridSort = btn.dataset.sort;
+        renderGridView(route);
+      };
+    });
+
+    let items = state.gridGenre === "الكل"
+      ? [...baseItems]
+      : baseItems.filter((it) => (it.genres || []).includes(state.gridGenre));
+
+    if (state.gridSort === "rating") items.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    else if (state.gridSort === "newest") items.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    else if (state.gridSort === "title") items.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "ar"));
+
+    const countEl = document.getElementById("gridCount");
+    if (countEl) countEl.textContent = `${items.length} عمل`;
+
+    const container = document.getElementById("gridContainer");
+    container.classList.remove("is-updating");
+    void container.offsetWidth;
+    container.classList.add("is-updating");
+
+    if (!items.length) {
+      container.innerHTML = `
+        <div class="empty-grid-state">
+          <p class="muted" style="margin-bottom:10px">لا توجد أعمال ضمن تصنيف "${escapeHtml(state.gridGenre)}" حالياً.</p>
+          <button type="button" class="btn btn-primary" id="resetGenreFilterBtn">عرض الكل</button>
+        </div>`;
+      document.getElementById("resetGenreFilterBtn")?.addEventListener("click", () => {
+        state.gridGenre = "الكل";
+        renderGridView(route);
+      });
+      return;
+    }
+
+    container.innerHTML = "";
+    items.forEach((it) => container.appendChild(createCard(it)));
+  }
+
+  function renderNotifications() {
+    const el = document.getElementById("notifInbox");
+    if (!state.notifications.length) {
+      el.innerHTML = `<div class="notif-card"><p class="muted">لا توجد إشعارات جديدة حالياً.</p></div>`;
+      return;
+    }
+    el.innerHTML = state.notifications.map((n) => `
+      <div class="notif-card">
+        <strong style="color:#ffc400">${escapeHtml(n.title)}</strong>
+        <p class="muted">${escapeHtml(n.body)}</p>
+      </div>`).join("");
+  }
+
+  async function performSearch(query) {
+    const core = extractCoreQuery(query);
+    let results = state.catalog.filter((item) => {
+      if (state.searchType !== "all" && item.type !== state.searchType) return false;
+      if (!core) return true;
+      const hay = normalizeAr(`${item.title} ${item.originalTitle} ${makeSlug(item).replace(/-/g, " ")} ${(item.genres || []).join(" ")}`);
+      return hay.includes(core);
+    });
+
+    if (state.tmdbKey && core) {
+      try {
+        const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA&query=${encodeURIComponent(core)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const remote = (data.results || [])
+            .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+            .map((r) => ({
+              id: r.id,
+              title: r.title || r.name,
+              originalTitle: r.original_title || r.original_name || r.title || r.name,
+              overview: r.overview || "",
+              poster: r.poster_path || "",
+              backdrop: r.backdrop_path || "",
+              rating: r.vote_average || 0,
+              date: r.release_date || r.first_air_date || "",
+              type: r.media_type,
+              genres: []
+            }));
+          const seen = new Set(results.map((x) => `${x.type}-${x.id}`));
+          remote.forEach((r) => {
+            if (!seen.has(`${r.type}-${r.id}`) && (state.searchType === "all" || r.type === state.searchType)) {
+              results.push(r);
+            }
+          });
+        }
+      } catch {}
+    }
+
+    const box = document.getElementById("searchResults");
+    box.innerHTML = results.length ? "" : `<p class="muted">لا توجد نتائج مطابقة لبحثك.</p>`;
+    results.forEach((it) => {
+      const card = createCard(it);
+      card.onclick = () => {
+        document.getElementById("searchOverlay").hidden = true;
+        openDetails(it);
+      };
+      box.appendChild(card);
+    });
+  }
+
+  async function hydrateFromTmdbIfConfigured() {
+    if (!state.tmdbKey) return;
+    try {
+      const [mRes, tRes] = await Promise.all([
+        fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`),
+        fetch(`https://api.themoviedb.org/3/trending/tv/week?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`)
+      ]);
+      const mData = mRes.ok ? await mRes.json() : { results: [] };
+      const tData = tRes.ok ? await tRes.json() : { results: [] };
+      const mapped = [
+        ...(mData.results || []).slice(0, 12).map((r) => ({ id: r.id, title: r.title, originalTitle: r.original_title || r.title, overview: r.overview || "", poster: r.poster_path, backdrop: r.backdrop_path, rating: r.vote_average || 0, date: r.release_date || "", type: "movie", genres: [], tags: ["featured", "top10", "popular"] })),
+        ...(tData.results || []).slice(0, 10).map((r) => ({ id: r.id, title: r.name, originalTitle: r.original_name || r.name, overview: r.overview || "", poster: r.poster_path, backdrop: r.backdrop_path, rating: r.vote_average || 0, date: r.first_air_date || "", type: "tv", genres: [], tags: ["top10", "popular_tv"] }))
+      ];
+      if (mapped.length) {
+        const seen = new Set(mapped.map((x) => `${x.type}-${x.id}`));
+        state.catalog = [...mapped, ...CURATED.filter((c) => !seen.has(`${c.type}-${c.id}`))];
+        renderHome();
+      }
+    } catch {}
+  }
+
+  function handleHashRoute() {
+    const m = window.location.hash.match(/^#\/(movie|tv)\/(\d+)/);
+    if (!m) return;
+    const type = m[1];
+    const id = Number(m[2]);
+    const match = state.catalog.find((x) => x.id === id && x.type === type) || state.catalog.find((x) => x.id === id);
+    if (match) openDetails(match);
+  }
+
+  // Wire UI Events & Side Drawer
+  const sideDrawer = document.getElementById("sideDrawer");
+  const drawerBackdrop = document.getElementById("drawerBackdrop");
+  const setDrawerOpen = (open) => {
+    if (sideDrawer) sideDrawer.hidden = !open;
+    if (drawerBackdrop) drawerBackdrop.hidden = !open;
+  };
+  document.getElementById("openDrawerBtn")?.addEventListener("click", () => setDrawerOpen(true));
+  document.getElementById("closeDrawerBtn")?.addEventListener("click", () => setDrawerOpen(false));
+  drawerBackdrop?.addEventListener("click", () => setDrawerOpen(false));
+
+  document.getElementById("brandHomeBtn").onclick = () => switchRoute("home");
+  document.querySelectorAll("[data-route]").forEach((btn) => {
+    btn.onclick = () => {
+      setDrawerOpen(false);
+      switchRoute(btn.dataset.route);
+    };
+  });
+  document.getElementById("openNotifBtn").onclick = () => switchRoute("notifications");
+  document.getElementById("openSettingsBtn").onclick = () => switchRoute("settings");
+  const openSearch = () => {
+    setDrawerOpen(false);
+    document.getElementById("searchOverlay").hidden = false;
+    document.getElementById("searchInput").focus();
+    performSearch("");
+  };
+  document.getElementById("openSearchBtn").onclick = openSearch;
+  document.getElementById("drawerSearchBtn")?.addEventListener("click", openSearch);
+  document.getElementById("publisherFollowBtn")?.addEventListener("click", (ev) => {
+    const btn = ev.currentTarget;
+    const following = btn.classList.toggle("is-following");
+    btn.textContent = following ? "متابَع ✓" : "متابعة";
+  });
+  document.getElementById("closeSearchBtn").onclick = () => { document.getElementById("searchOverlay").hidden = true; };
+  document.getElementById("searchInput").oninput = (e) => performSearch(e.target.value);
+  document.querySelectorAll("#searchOverlay [data-type]").forEach((b) => {
+    b.onclick = () => {
+      state.searchType = b.dataset.type;
+      document.querySelectorAll("#searchOverlay [data-type]").forEach((x) => x.classList.toggle("active", x === b));
+      performSearch(document.getElementById("searchInput").value);
+    };
+  });
+
+  document.getElementById("closeDetailsBtn").onclick = () => closeDetails(true);
+  document.getElementById("finishWatchingBtn").onclick = () => closeDetails(true);
+  document.getElementById("detailsPlayBtn").onclick = () => {
+    const player = document.getElementById("playerSection");
+    if (player) player.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast("جاري تشغيل العمل...");
+  };
+  document.getElementById("playerPipBtn")?.addEventListener("click", async () => {
+    const activeUrl = document.getElementById("playerIframe")?.src || "";
+    if (!activeUrl) {
+      showToast("اختر عملاً للتشغيل أولاً");
+      return;
+    }
+    if ("documentPictureInPicture" in window) {
+      try {
+        const pipWin = await window.documentPictureInPicture.requestWindow({ width: 480, height: 270 });
+        pipWin.document.body.style.margin = "0";
+        pipWin.document.body.style.background = "#000";
+        const frame = pipWin.document.createElement("iframe");
+        frame.src = activeUrl;
+        frame.style.width = "100vw";
+        frame.style.height = "100vh";
+        frame.style.border = "0";
+        frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+        frame.allowFullscreen = true;
+        pipWin.document.body.appendChild(frame);
+        showToast("تم فتح وضع صورة داخل صورة");
+        return;
+      } catch (err) {
+        // Fallback below when user gesture/browser denies Document PiP
+      }
+    }
+    showToast("وضع PiP المباشر محجوب داخل iframe — استخدم زر فتح في تبويب جديد");
+  });
+  document.getElementById("playerCastBtn")?.addEventListener("click", () => {
+    const activeUrl = document.getElementById("playerIframe")?.src || "";
+    if (!activeUrl) {
+      showToast("اختر عملاً للتشغيل أولاً");
+      return;
+    }
+    showToast("للبث على التلفاز: افتح قائمة المتصفح (⋮) واختر Cast / بث، أو افتح المشغل في تبويب جديد");
+  });
+  document.getElementById("playerOpenTabBtn")?.addEventListener("click", () => {
+    const activeUrl = document.getElementById("playerIframe")?.src || "";
+    if (!activeUrl) {
+      showToast("اختر عملاً للتشغيل أولاً");
+      return;
+    }
+    window.open(activeUrl, "_blank", "noopener,noreferrer");
+  });
+  document.getElementById("detailsMoreBtn").onclick = (ev) => {
+    ev.stopPropagation();
+    const menu = document.getElementById("playbackMenu");
+    const open = menu.hidden;
+    menu.hidden = !open;
+    ev.currentTarget.setAttribute("aria-expanded", String(open));
+  };
+  document.getElementById("menuDownloadBtn").onclick = () => {
+    document.getElementById("playbackMenu").hidden = true;
+    document.getElementById("detailsMoreBtn")?.setAttribute("aria-expanded", "false");
+    if (!state.activeItem) return;
+    const direct = window.prompt(
+      "السيرفرات الخارجية (vidsrc / multiembed) لا تتيح رابط MP4 مباشر تلقائياً.\nلتحميل الفيلم على جهازك، الصق رابط فيديو مباشر (https://...mp4):",
+      state.activeItem.directVideoUrl || ""
+    );
+    if (!direct) return;
+    const clean = direct.trim();
+    if (!/^https?:\/\//i.test(clean)) {
+      showToast("يرجى إدخال رابط يبدأ بـ https://");
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = clean;
+    a.download = `${state.activeItem.id}.mp4`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("تم بدء تحميل الرابط المباشر");
+  };
+  document.addEventListener("click", (ev) => {
+    const menu = document.getElementById("playbackMenu");
+    const btn = document.getElementById("detailsMoreBtn");
+    if (menu && !menu.hidden && !menu.contains(ev.target) && ev.target !== btn) {
+      menu.hidden = true;
+      btn?.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.getElementById("closeActorBtn").onclick = () => {
+    document.getElementById("actorOverlay").hidden = true;
+  };
+  document.getElementById("actorOverlay").onclick = (ev) => {
+    if (ev.target.id === "actorOverlay") ev.currentTarget.hidden = true;
+  };
+  document.getElementById("detailsListBtn").onclick = () => {
+    if (!state.activeItem) return;
+    toggleWatchlist(state.activeItem);
+    document.getElementById("detailsListBtn").textContent = isInWatchlist(state.activeItem) ? "✓ في قائمتي" : "+ قائمتي";
+  };
+  document.getElementById("detailsShareBtn").onclick = () => {
+    if (!state.activeItem) return;
+    const url = buildShareUrl(state.activeItem);
+    navigator.clipboard?.writeText(url).then(() => showToast("تم نسخ رابط العمل المباشر"));
+  };
+
+  document.getElementById("tmdbKeyInput").value = state.tmdbKey;
+  document.getElementById("siteBaseUrlInput").value = state.siteBaseUrl;
+  document.getElementById("saveSettingsBtn").onclick = () => {
+    state.tmdbKey = document.getElementById("tmdbKeyInput").value.trim();
+    state.siteBaseUrl = document.getElementById("siteBaseUrlInput").value.trim();
+    localStorage.setItem("negm_tmdb_key", state.tmdbKey);
+    localStorage.setItem("negm_site_url", state.siteBaseUrl);
+    showToast("تم حفظ الإعدادات");
+    hydrateFromTmdbIfConfigured();
+  };
+  document.getElementById("clearHistoryBtn").onclick = () => {
+    state.continueList = [];
+    saveJson("negm_continue", []);
+    renderHome();
+    showToast("تم مسح سجل المشاهدة");
+  };
+
+  document.getElementById("requestWebNotifBtn").onclick = async () => {
+    if ("Notification" in window) {
+      const res = await Notification.requestPermission();
+      showToast(res === "granted" ? "تم تفعيل الإشعارات بنجاح" : "تم حفظ اختيارك");
+    }
+  };
+
+  document.getElementById("acceptNotifPromptBtn").onclick = async () => {
+    localStorage.setItem("negm_notif_prompted", "true");
+    document.getElementById("notifPromptOverlay").hidden = true;
+    if ("Notification" in window) await Notification.requestPermission();
+  };
+  document.getElementById("dismissNotifPromptBtn").onclick = () => {
+    localStorage.setItem("negm_notif_prompted", "true");
+    document.getElementById("notifPromptOverlay").hidden = true;
+  };
+
+  document.getElementById("submitRatingBtn").onclick = () => {
+    localStorage.setItem("negm_has_rated", "true");
+    localStorage.setItem("negm_rating_stars", String(state.selectedStars));
+    localStorage.setItem("negm_rating_feedback", document.getElementById("ratingFeedback").value.trim());
+    state.hasRated = true;
+    document.getElementById("ratingOverlay").hidden = true;
+    showToast("شكراً لتقييمك! لن تظهر هذه الرسالة مجدداً.");
+  };
+  document.getElementById("skipRatingBtn").onclick = () => {
+    localStorage.setItem("negm_has_rated", "true");
+    state.hasRated = true;
+    document.getElementById("ratingOverlay").hidden = true;
+  };
+
+  // Search suggestions
+  const sugBox = document.getElementById("searchSuggestions");
+  ["كيرة والجن", "Dune", "الفيل الأزرق", "Oppenheimer", "الحشاشين", "Breaking Bad"].forEach((s) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = s;
+    b.onclick = () => {
+      document.getElementById("searchInput").value = s;
+      performSearch(s);
+    };
+    sugBox.appendChild(b);
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  function initVipParticles() {
+    const canvas = document.getElementById("vipParticlesCanvas");
+    if (!canvas || !canvas.getContext) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = canvas.getContext("2d");
+    const colors = [
+      "rgba(255, 196, 0, ",   // Cinema Gold
+      "rgba(255, 65, 45, ",   // VIP Crimson
+      "rgba(255, 224, 150, "  // Champagne Spark
+    ];
+    let width = 0;
+    let height = 0;
+    let rafId = null;
+    let particles = [];
+
+    const createParticle = (startRandomY) => ({
+      x: Math.random() * width,
+      y: startRandomY ? Math.random() * height : height + Math.random() * 60,
+      radius: 0.9 + Math.random() * 2.4,
+      speedY: 0.14 + Math.random() * 0.34,
+      driftX: (Math.random() - 0.5) * 0.22,
+      swayPhase: Math.random() * Math.PI * 2,
+      swaySpeed: 0.004 + Math.random() * 0.008,
+      baseAlpha: 0.18 + Math.random() * 0.42,
+      twinklePhase: Math.random() * Math.PI * 2,
+      twinkleSpeed: 0.015 + Math.random() * 0.025,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const targetCount = Math.min(44, Math.max(18, Math.floor(width / 32)));
+      particles = Array.from({ length: targetCount }, () => createParticle(true));
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.swayPhase += p.swaySpeed;
+        p.twinklePhase += p.twinkleSpeed;
+        p.y -= p.speedY;
+        p.x += p.driftX + Math.sin(p.swayPhase) * 0.18;
+
+        if (p.y < -20 || p.x < -20 || p.x > width + 20) {
+          particles[i] = createParticle(false);
+          continue;
+        }
+
+        const alpha = Math.max(0.05, p.baseAlpha * (0.65 + 0.35 * Math.sin(p.twinklePhase)));
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 3.4);
+        grad.addColorStop(0, `${p.color}${alpha.toFixed(3)})`);
+        grad.addColorStop(1, `${p.color}0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      rafId = window.requestAnimationFrame(draw);
+    };
+
+    const start = () => {
+      if (rafId == null && !document.hidden) rafId = window.requestAnimationFrame(draw);
+    };
+    const stop = () => {
+      if (rafId != null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    start();
+  }
+
+  initVipParticles();
+  renderHome();
+  handleHashRoute();
+  hydrateFromTmdbIfConfigured();
+  if (!state.hasPromptedNotif) {
+    setTimeout(() => { document.getElementById("notifPromptOverlay").hidden = false; }, 900);
+  }
+})();

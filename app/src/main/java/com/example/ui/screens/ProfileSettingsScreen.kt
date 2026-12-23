@@ -1,0 +1,619 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.OfflinePin
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+import com.example.R
+import com.example.data.local.PersistedState
+import com.example.data.model.AppSettings
+import com.example.data.model.DownloadStatus
+import com.example.data.model.MediaItem
+import com.example.data.model.OfflineDownload
+import com.example.data.model.UserProfile
+import com.example.ui.components.AnimatedDownloadProgressRing
+import com.example.ui.components.MoviePosterCard
+import com.example.ui.components.VerifiedPublisherCard
+import com.example.ui.theme.CinemaBlack
+import com.example.ui.theme.CinemaBorder
+import com.example.ui.theme.CinemaCard
+import com.example.ui.theme.CinemaTextMuted
+import com.example.ui.theme.CinemaTextSecondary
+import com.example.ui.theme.NegmGold
+import com.example.ui.theme.NegmRed
+import com.example.ui.theme.SuccessGreen
+
+@Composable
+fun ProfileSettingsScreen(
+    persisted: PersistedState,
+    isFirebaseConnected: Boolean,
+    isGoogleSignInReady: Boolean,
+    initialSubTab: Int = 0,
+    catalogCount: Int = 40,
+    onOpenMenu: (() -> Unit)? = null,
+    onOpenNotifications: () -> Unit,
+    onMediaClick: (MediaItem) -> Unit,
+    onSaveProfile: (UserProfile) -> Unit,
+    onSaveSettings: (AppSettings) -> Unit,
+    onClearHistory: () -> Unit,
+    onClearWatchlist: () -> Unit,
+    onSubmitVip: (String, String, String, String) -> Unit,
+    onSignOut: () -> Unit,
+    onShowToast: (String) -> Unit,
+    onPlayOffline: (OfflineDownload) -> Unit = {},
+    onDeleteOffline: (OfflineDownload) -> Unit = {}
+) {
+    val subTabs = remember { listOf("حسابي", "VIP", "الإعدادات") }
+    var selectedSubTab by remember { mutableIntStateOf(initialSubTab.coerceIn(0, subTabs.lastIndex)) }
+
+    LaunchedEffect(initialSubTab) {
+        selectedSubTab = initialSubTab.coerceIn(0, subTabs.lastIndex)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CinemaBlack)
+            .padding(top = 6.dp)
+    ) {
+        if (onOpenMenu != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onOpenMenu,
+                    modifier = Modifier.testTag("profile_menu_button")
+                ) {
+                    Icon(Icons.Rounded.Menu, contentDescription = "القائمة الجانبية", tint = Color.White)
+                }
+                Text(
+                    text = "الحساب والإعدادات",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White
+                )
+            }
+        }
+        // Profile Header
+        Surface(
+            color = CinemaCard,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .border(1.dp, CinemaBorder, RoundedCornerShape(16.dp))
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.vn_logo_mark),
+                    contentDescription = "Avatar",
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, if (persisted.profile.isVip) NegmGold else NegmRed, CircleShape)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(persisted.profile.displayName, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text(
+                        text = when {
+                            persisted.profile.isSignedIn -> "حساب سحابي متصل"
+                            isFirebaseConnected -> "وضع الضيف (التسجيل اختياري من الإعدادات)"
+                            else -> "الوضع المحلي — يعمل بدون تسجيل دخول"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isFirebaseConnected) SuccessGreen else NegmGold
+                    )
+                }
+                Icon(
+                    imageVector = if (isFirebaseConnected) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                    contentDescription = null,
+                    tint = if (isFirebaseConnected) SuccessGreen else NegmGold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        TabRow(
+            selectedTabIndex = selectedSubTab.coerceIn(0, subTabs.lastIndex),
+            containerColor = CinemaBlack,
+            contentColor = NegmRed
+        ) {
+            subTabs.forEachIndexed { idx, label ->
+                Tab(
+                    selected = selectedSubTab == idx,
+                    onClick = { selectedSubTab = idx },
+                    text = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                    modifier = Modifier.testTag("profile_tab_$idx")
+                )
+            }
+        }
+
+        when (selectedSubTab) {
+            0 -> AccountTab(
+                persisted = persisted,
+                isGoogleSignInReady = isGoogleSignInReady,
+                catalogCount = catalogCount,
+                onSaveProfile = onSaveProfile,
+                onOpenNotifications = onOpenNotifications,
+                onMediaClick = onMediaClick,
+                onSignOut = onSignOut,
+                onShowToast = onShowToast,
+                onPlayOffline = onPlayOffline,
+                onDeleteOffline = onDeleteOffline
+            )
+            1 -> VipTab(
+                onSubmitVip = onSubmitVip,
+                onShowToast = onShowToast
+            )
+            2 -> SettingsTab(
+                profile = persisted.profile,
+                settings = persisted.settings,
+                isGoogleSignInReady = isGoogleSignInReady,
+                onSaveSettings = onSaveSettings,
+                onClearHistory = onClearHistory,
+                onClearWatchlist = onClearWatchlist,
+                onSignOut = onSignOut,
+                onShowToast = onShowToast
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountTab(
+    persisted: PersistedState,
+    isGoogleSignInReady: Boolean,
+    catalogCount: Int,
+    onSaveProfile: (UserProfile) -> Unit,
+    onOpenNotifications: () -> Unit,
+    onMediaClick: (MediaItem) -> Unit,
+    onSignOut: () -> Unit,
+    onShowToast: (String) -> Unit,
+    onPlayOffline: (OfflineDownload) -> Unit,
+    onDeleteOffline: (OfflineDownload) -> Unit
+) {
+    var displayName by remember(persisted.profile.displayName) { mutableStateOf(persisted.profile.displayName) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 40.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            VerifiedPublisherCard(catalogCount = catalogCount)
+        }
+
+        item {
+            Surface(color = CinemaCard, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("إدارة الملف الشخصي", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = displayName,
+                        onValueChange = { displayName = it },
+                        label = { Text("الاسم المعروض") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onSaveProfile(persisted.profile.copy(displayName = displayName.trim().ifBlank { "مشاهد NEGM" })) },
+                            colors = ButtonDefaults.buttonColors(containerColor = NegmRed),
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("حفظ الاسم") }
+                        OutlinedButton(
+                            onClick = onOpenNotifications,
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) {
+                            Icon(Icons.Rounded.Notifications, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("الإشعارات", color = Color.White)
+                        }
+                    }
+                    if (isGoogleSignInReady) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                if (persisted.profile.isSignedIn) onSignOut()
+                                else onShowToast("تسجيل الدخول اختياري — يمكنك المتابعة كضيف بحرية")
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Text(
+                                if (persisted.profile.isSignedIn) "تسجيل الخروج" else "تسجيل الدخول عبر Google (اختياري)",
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (persisted.offlineDownloads.isNotEmpty()) {
+            item {
+                Text("التنزيلات بدون إنترنت (${persisted.offlineDownloads.size})", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            }
+            items(persisted.offlineDownloads, key = { "dl_${it.id}" }) { dl ->
+                Surface(
+                    color = CinemaCard,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            1.dp,
+                            if (dl.status == DownloadStatus.COMPLETED) SuccessGreen.copy(alpha = 0.4f) else CinemaBorder,
+                            RoundedCornerShape(12.dp)
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        when (dl.status) {
+                            DownloadStatus.DOWNLOADING -> AnimatedDownloadProgressRing(
+                                progress = dl.progress,
+                                size = 44.dp,
+                                strokeWidth = 3.5.dp
+                            )
+                            DownloadStatus.COMPLETED -> AnimatedDownloadProgressRing(
+                                progress = 100,
+                                size = 44.dp,
+                                strokeWidth = 3.5.dp,
+                                isCompleted = true
+                            )
+                            DownloadStatus.FAILED -> Icon(
+                                Icons.Rounded.OfflinePin,
+                                contentDescription = null,
+                                tint = NegmRed
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(dl.media.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                            Text(
+                                text = "${dl.status.labelAr} • ${dl.progress}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (dl.status == DownloadStatus.COMPLETED) SuccessGreen else NegmGold
+                            )
+                        }
+                        if (dl.status == DownloadStatus.COMPLETED) {
+                            IconButton(onClick = { onPlayOffline(dl) }) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "تشغيل بدون إنترنت", tint = SuccessGreen)
+                            }
+                        }
+                        IconButton(onClick = { onDeleteOffline(dl) }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "حذف التحميل", tint = NegmRed)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (persisted.watchlist.isNotEmpty()) {
+            item {
+                Text("قائمتي المفضلة (${persisted.watchlist.size})", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(persisted.watchlist, key = { "wl_${it.id}" }) { item ->
+                        MoviePosterCard(item = item, onClick = { onMediaClick(item) })
+                    }
+                }
+            }
+        }
+
+        if (persisted.watchHistory.isNotEmpty()) {
+            item {
+                Text("سجل المشاهدة (${persisted.watchHistory.size})", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(persisted.watchHistory, key = { "wh_${it.id}" }) { item ->
+                        MoviePosterCard(item = item, onClick = { onMediaClick(item) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VipTab(
+    onSubmitVip: (String, String, String, String) -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val clipboard = LocalClipboardManager.current
+    val plans = listOf(
+        Triple("weekly", "أسبوعي", "50 ج.م"),
+        Triple("monthly", "شهري", "150 ج.م"),
+        Triple("yearly", "سنوي", "1200 ج.م")
+    )
+    var selectedPlan by remember { mutableStateOf(plans[1]) }
+    var senderName by remember { mutableStateOf("") }
+    var receiptNote by remember { mutableStateOf("") }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Surface(
+                color = CinemaCard,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, NegmGold.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = NegmGold, modifier = Modifier.size(40.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text("عضوية NEGM MOVIES VIP", style = MaterialTheme.typography.headlineMedium, color = NegmGold)
+                    Text("أولوية للمحتوى الحصري ودعم تطوير المنصة", style = MaterialTheme.typography.bodySmall, color = CinemaTextSecondary)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        plans.forEach { plan ->
+                            val isSel = selectedPlan.first == plan.first
+                            Surface(
+                                color = if (isSel) NegmGold.copy(alpha = 0.16f) else CinemaBlack,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, if (isSel) NegmGold else CinemaBorder, RoundedCornerShape(10.dp))
+                                    .clickable { selectedPlan = plan }
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(plan.second, style = MaterialTheme.typography.labelMedium, color = Color.White)
+                                    Text(plan.third, style = MaterialTheme.typography.titleSmall, color = NegmGold, fontWeight = FontWeight.Black)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        color = CinemaBlack,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("رقم التحويل:", style = MaterialTheme.typography.bodySmall, color = CinemaTextMuted)
+                                Text("01206561893", style = MaterialTheme.typography.titleMedium, color = NegmRed, fontWeight = FontWeight.Black)
+                            }
+                            IconButton(onClick = {
+                                clipboard.setText(AnnotatedString("01206561893"))
+                                onShowToast("تم نسخ الرقم")
+                            }) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = "نسخ", tint = Color.White)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = senderName,
+                        onValueChange = { senderName = it },
+                        label = { Text("الاسم الثلاثي أو رقم واتساب") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = receiptNote,
+                        onValueChange = { receiptNote = it },
+                        label = { Text("رقم الإيصال أو تفاصيل التحويل") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            onSubmitVip(selectedPlan.first, selectedPlan.third, senderName, receiptNote)
+                            senderName = ""
+                            receiptNote = ""
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NegmGold, contentColor = Color.Black),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text("إرسال طلب الاشتراك", fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsTab(
+    profile: UserProfile,
+    settings: AppSettings,
+    isGoogleSignInReady: Boolean,
+    onSaveSettings: (AppSettings) -> Unit,
+    onClearHistory: () -> Unit,
+    onClearWatchlist: () -> Unit,
+    onSignOut: () -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    var tmdbKey by remember(settings.tmdbApiKeyOverride) { mutableStateOf(settings.tmdbApiKeyOverride) }
+    var siteUrl by remember(settings.websiteBaseUrl) { mutableStateOf(settings.websiteBaseUrl) }
+    val qualities = listOf("Auto (HD)", "1080p", "720p", "480p")
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 40.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Surface(color = CinemaCard, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("الحساب وتسجيل الدخول (اختياري)", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text(
+                        text = "تسجيل الدخول ليس إجبارياً — يمكنك تصفح ومشاهدة وتحميل الأفلام كضيف بحرية، أو ربط حساب Google اختيارياً للمزامنة السحابية.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CinemaTextSecondary
+                    )
+                    if (isGoogleSignInReady) {
+                        OutlinedButton(
+                            onClick = {
+                                if (profile.isSignedIn) onSignOut()
+                                else onShowToast("وضع الضيف مفعّل — يمكنك استخدام التطبيق بالكامل بدون تسجيل دخول")
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Text(
+                                text = if (profile.isSignedIn) "تسجيل الخروج من Google" else "ربط حساب Google (اختياري)",
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Surface(color = CinemaCard, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Settings, contentDescription = null, tint = NegmRed)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("إعدادات التطبيق و TMDB", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    }
+                    OutlinedTextField(
+                        value = tmdbKey,
+                        onValueChange = { tmdbKey = it },
+                        label = { Text("TMDB API Key (اختياري لجلب أحدث البيانات الحية)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = siteUrl,
+                        onValueChange = { siteUrl = it },
+                        label = { Text("رابط الموقع للمشاركة (اتركه فارغاً حالياً)") },
+                        placeholder = { Text("https://username.github.io/repo") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("جودة الفيديو المفضلة", style = MaterialTheme.typography.labelLarge, color = CinemaTextSecondary)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(qualities) { q ->
+                            FilterChip(
+                                selected = settings.videoQuality == q,
+                                onClick = { onSaveSettings(settings.copy(videoQuality = q)) },
+                                label = { Text(q) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NegmRed, selectedLabelColor = Color.White)
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("حماية التحويلات الخارجية والإعلانات", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = settings.adGuardEnabled,
+                            onCheckedChange = { onSaveSettings(settings.copy(adGuardEnabled = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = NegmRed)
+                        )
+                    }
+                    Button(
+                        onClick = { onSaveSettings(settings.copy(tmdbApiKeyOverride = tmdbKey.trim(), websiteBaseUrl = siteUrl.trim())) },
+                        colors = ButtonDefaults.buttonColors(containerColor = NegmRed),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("حفظ الإعدادات") }
+                }
+            }
+        }
+
+        item {
+            Surface(color = CinemaCard, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("إدارة البيانات", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    OutlinedButton(onClick = onClearHistory, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text("مسح سجل المشاهدة ومتابعة المشاهدة", color = Color.White)
+                    }
+                    OutlinedButton(onClick = onClearWatchlist, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text("إفراغ قائمتي المفضلة", color = Color.White)
+                    }
+                }
+            }
+        }
+
+        item {
+            Surface(color = CinemaCard, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("عن المنصة", style = MaterialTheme.typography.titleMedium, color = NegmGold)
+                    Text("NEGM MOVIES VIP — شركة النجم للأفلام (Al Najm Films)", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                    Text("المدير التنفيذي: محمد أحمد نجم (Mohamed Ahmed Negm)", style = MaterialTheme.typography.bodySmall, color = CinemaTextSecondary)
+                    Text("الإصدار: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = CinemaTextMuted)
+                    Text("الخصوصية والشروط: جميع الحقوق محفوظة لأصحاب المحتوى المرخص.", style = MaterialTheme.typography.bodySmall, color = CinemaTextMuted)
+                }
+            }
+        }
+    }
+}
+
