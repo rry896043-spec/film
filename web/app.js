@@ -29,7 +29,19 @@
     { id: 72844, title: "مطاردة منزل هيل", originalTitle: "The Haunting of Hill House", overview: "أشقاء يجتمعون مجدداً لمواجهة أشباح الماضي من منزل طفولتهم.", poster: "", backdrop: "", rating: 8.1, date: "2018-10-12", type: "tv", genres: ["رعب", "دراما", "غموض"], tags: ["popular_tv", "recommended"] },
     { id: 119051, title: "وينزداي", originalTitle: "Wednesday", overview: "وينزداي آدامز تحل جرائم غريبة في أكاديمية نيفرمور بأسلوب كوميدي مظلم.", poster: "/9PFonBhy4cQy7Jz20NpMygczOkv.jpg", backdrop: "/iHSwvRVsRyxpX7FE7GbviaDvgGZ.jpg", rating: 8.4, date: "2022-11-23", type: "tv", genres: ["كوميدي", "رعب", "غموض"], tags: ["popular_tv", "top10", "recommended"] },
     { id: 1668, title: "فريندز", originalTitle: "Friends", overview: "ستة أصدقاء في نيويورك يعيشون مواقف كوميدية لا تُنسى.", poster: "/2koX1xLkpTQM4IZebYvKysFW1Nh.jpg", backdrop: "/l0qVZIpXtIo7km9u5Yqh0nKPOr5.jpg", rating: 8.4, date: "1994-09-22", type: "tv", genres: ["كوميدي", "دراما"], tags: ["popular_tv", "recommended"] },
-    { id: 2316, title: "المكتب", originalTitle: "The Office", overview: "كوميديا ساخرة ترصد اليوميات الطريفة لموظفي شركة ورق.", poster: "/7DJKHzAi83BmQrWLrYYOqcoKfhR.jpg", backdrop: "/vNpuAxGTl9HsUbHqam3E9CzqCvX.jpg", rating: 8.6, date: "2005-03-24", type: "tv", genres: ["كوميدي"], tags: ["popular_tv"] }
+    { id: 2316, title: "المكتب", originalTitle: "The Office", overview: "كوميديا ساخرة ترصد اليوميات الطريفة لموظفي شركة ورق.", poster: "/7DJKHzAi83BmQrWLrYYOqcoKfhR.jpg", backdrop: "/vNpuAxGTl9HsUbHqam3E9CzqCvX.jpg", rating: 8.6, date: "2005-03-24", type: "tv", genres: ["كوميدي"], tags: ["popular_tv"] },
+    // Additional Verified Arabic & Egyptian Cinema/Series (Real TMDB IDs)
+    { id: 471513, title: "الخلية", originalTitle: "El-Khaleya", overview: "ضابط عمليات خاصة يخوض مطاردات مثيرة لتفكيك خلية إرهابية خطيرة.", poster: "", backdrop: "", rating: 7.7, date: "2017-08-31", type: "movie", genres: ["أكشن", "إثارة", "جريمة"], tags: ["arabic_movies", "egyptian", "popular", "recommended"] },
+    { id: 515224, title: "تراب الماس", originalTitle: "Diamond Dust", overview: "طه الصيدلي يكتشف مذكرات والده الغامضة بعد مقتله وينجرف إلى عالم الجريمة.", poster: "", backdrop: "", rating: 7.9, date: "2018-08-16", type: "movie", genres: ["جريمة", "غموض", "دراما"], tags: ["arabic_movies", "egyptian", "recommended"] },
+    { id: 103364, title: "إبراهيم الأبيض", originalTitle: "Ibrahim Labyad", overview: "ملحمة شعبية مصرية عن صراع دموي انتقاماً لمقتل الوالد.", poster: "", backdrop: "", rating: 7.8, date: "2009-05-20", type: "movie", genres: ["أكشن", "جريمة", "دراما"], tags: ["arabic_movies", "egyptian", "popular"] },
+    { id: 44085, title: "عمارة يعقوبيان", originalTitle: "The Yacoubian Building", overview: "دراما مصرية شهيرة ترصد حكايات متشابكة لسكان عمارة تاريخية وسط القاهرة.", poster: "", backdrop: "", rating: 7.6, date: "2006-06-21", type: "movie", genres: ["دراما", "تاريخي"], tags: ["arabic_movies", "egyptian"] },
+    { id: 84250, title: "عسل أسود", originalTitle: "Asal Eswed", overview: "مصري يعود إلى وطنه بعد عشرين عاماً في أمريكا ليواجه مواقف كوميدية ساخرة.", poster: "", backdrop: "", rating: 8.1, date: "2010-05-26", type: "movie", genres: ["كوميدي", "دراما"], tags: ["arabic_movies", "egyptian", "recommended"] },
+    { id: 395815, title: "هيبتا: المحاضرة الأخيرة", originalTitle: "Hepta: The Last Lecture", overview: "محاضرة عن مراحل الحب السبع من خلال أربع قصص رومانسية متشابكة.", poster: "", backdrop: "", rating: 7.5, date: "2016-04-20", type: "movie", genres: ["رومانسي", "دراما"], tags: ["arabic_movies", "egyptian"] },
+    { id: 106590, title: "ما وراء الطبيعة", originalTitle: "Paranormal", overview: "دكتور رفعت إسماعيل يواجه سلسلة من الأساطير والأحداث الخارقة للطبيعة في مصر الستينيات.", poster: "", backdrop: "", rating: 8.0, date: "2020-11-05", type: "tv", genres: ["رعب", "غموض", "دراما"], tags: ["arabic_series", "popular_tv", "recommended", "top10"] },
+    { id: 52698, title: "الكبير أوي", originalTitle: "El-Kabeer Awy", overview: "مغامرات كوميدية صاخبة لعمدة المزاريطة وأشقائه التوأم.", poster: "", backdrop: "", rating: 8.2, date: "2010-08-11", type: "tv", genres: ["كوميدي"], tags: ["arabic_series", "popular_tv", "recommended"] },
+    { id: 90674, title: "رأفت الهجان", originalTitle: "Raafat Al Haggan", overview: "مسلسل جاسوسية ودراما مصري كلاسيكي مستوحى من ملفات المخابرات المصرية.", poster: "", backdrop: "", rating: 8.7, date: "1988-04-17", type: "tv", genres: ["دراما", "تاريخي", "إثارة"], tags: ["arabic_series", "popular_tv", "recommended"] },
+    { id: 475557, title: "الجوكر", originalTitle: "Joker", overview: "تحوّل نفسي صادم لممثل كوميدي يعاني الوحدة في مدينة جوثام المظلمة.", poster: "/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg", backdrop: "/n6bUvigpRFqSwmPp1m2YADdbRBc.jpg", rating: 8.2, date: "2019-10-01", type: "movie", genres: ["جريمة", "إثارة", "دراما"], tags: ["top10", "popular", "recommended"] },
+    { id: 299534, title: "المنتقمون: نهاية اللعبة", originalTitle: "Avengers: Endgame", overview: "مهمة أخيرة مستحيلة لعكس كارثة ثانوس وإنقاذ الكون.", poster: "/or06FN3Dka5tukK1e9sl16pB3iy.jpg", backdrop: "/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg", rating: 8.3, date: "2019-04-24", type: "movie", genres: ["أكشن", "مغامرة", "خيال علمي"], tags: ["top10", "popular", "recommended"] }
   ];
 
   const ACTORS = [
@@ -104,19 +116,43 @@
   function normalizeAr(str) {
     return String(str || "")
       .toLowerCase()
-      .replace(/[\u064B-\u065F\u0670]/g, "")
-      .replace(/[أإآ]/g, "ا")
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
       .replace(/ة/g, "ه")
       .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
       .replace(/[^a-z0-9\u0600-\u06FF\s]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
 
+  function stripAl(token) {
+    return token.startsWith("ال") && token.length >= 4 ? token.slice(2) : token;
+  }
+
   function extractCoreQuery(q) {
-    const noise = new Set(["فيلم", "مسلسل", "مشاهده", "علي", "على", "موقع", "نيجم", "نجم", "موفيز", "movie", "series", "watch", "negm"]);
+    const noise = new Set([
+      "فيلم", "فلم", "مسلسل", "مشاهده", "شاهد", "اونلاين", "مترجم", "مدبلج",
+      "تحميل", "كامل", "حلقات", "موسم", "عايز", "ابحث", "هات", "شوف", "عن", "من", "في",
+      "علي", "على", "موقع", "تطبيق", "نيجم", "نجم", "موفيز",
+      "movie", "movies", "film", "series", "show", "watch", "online", "on", "the", "negm"
+    ]);
     const parts = normalizeAr(q).split(" ").filter((w) => w && !noise.has(w));
     return parts.length ? parts.join(" ") : normalizeAr(q);
+  }
+
+  function matchesSearch(item, coreQuery) {
+    if (!coreQuery) return true;
+    const hay = normalizeAr(`${item.title} ${item.originalTitle} ${item.overview || ""} ${makeSlug(item).replace(/-/g, " ")} ${(item.genres || []).join(" ")} ${(item.date || "").slice(0, 4)}`);
+    if (hay.includes(coreQuery)) return true;
+    const hayStemmed = hay.split(" ").filter(Boolean).map(stripAl).join(" ");
+    const tokens = coreQuery.split(" ").filter((t) => t.length >= 2);
+    if (!tokens.length) return hay.includes(coreQuery);
+    return tokens.every((tok) => {
+      const stem = stripAl(tok);
+      return hay.includes(tok) || (stem.length >= 2 && (hay.includes(stem) || hayStemmed.includes(stem)));
+    });
   }
 
   function makeSlug(item) {
@@ -721,13 +757,13 @@
       resetBtn.onclick = resetAllFilters;
     }
 
-    const qNorm = normalizeAr(state.gridQuery);
+    const coreGrid = extractCoreQuery(state.gridQuery);
     let items = baseItems.filter((it) => {
       const matchGenre = state.gridGenre === "الكل" || (it.genres || []).includes(state.gridGenre);
       const itemYear = String(it.date || "").slice(0, 4);
       const matchYear = state.gridYear === "الكل" || itemYear === state.gridYear;
       const matchRating = Number(it.rating || 0) >= state.gridMinRating;
-      const matchQuery = !qNorm || normalizeAr(`${it.title} ${it.originalTitle} ${it.overview} ${itemYear} ${(it.genres || []).join(" ")}`).includes(qNorm);
+      const matchQuery = matchesSearch(it, coreGrid);
       return matchGenre && matchYear && matchRating && matchQuery;
     });
 
@@ -771,12 +807,12 @@
   }
 
   async function performSearch(query) {
+    const apiHint = document.getElementById("searchApiHint");
+    if (apiHint) apiHint.hidden = Boolean(state.tmdbKey);
     const core = extractCoreQuery(query);
     let results = state.catalog.filter((item) => {
       if (state.searchType !== "all" && item.type !== state.searchType) return false;
-      if (!core) return true;
-      const hay = normalizeAr(`${item.title} ${item.originalTitle} ${makeSlug(item).replace(/-/g, " ")} ${(item.genres || []).join(" ")}`);
-      return hay.includes(core);
+      return matchesSearch(item, core);
     });
 
     if (state.tmdbKey && core) {
@@ -884,6 +920,11 @@
     btn.textContent = following ? "متابَع ✓" : "متابعة";
   });
   document.getElementById("closeSearchBtn").onclick = () => { document.getElementById("searchOverlay").hidden = true; };
+  document.getElementById("searchGoSettingsBtn")?.addEventListener("click", () => {
+    document.getElementById("searchOverlay").hidden = true;
+    switchRoute("settings");
+    document.getElementById("tmdbKeyInput")?.focus();
+  });
   document.getElementById("searchInput").oninput = (e) => performSearch(e.target.value);
   document.querySelectorAll("#searchOverlay [data-type]").forEach((b) => {
     b.onclick = () => {
@@ -1085,6 +1126,106 @@
     showToast("تم مسح سجل المشاهدة وإعادة ضبط الإحصائيات");
   };
 
+  // JSON Backup Export & Import (cross-compatible with Android backup JSON)
+  document.getElementById("exportBackupBtn")?.addEventListener("click", () => {
+    const payload = {
+      app: "NEGM_MOVIES_VIP",
+      version: 1,
+      exportedAt: Date.now(),
+      watchlist: state.watchlist,
+      watchHistory: state.continueList,
+      continueWatching: state.continueList,
+      watchStats: state.watchStats
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().slice(0, 10);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `negm-movies-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("تم تصدير النسخة الاحتياطية بنجاح (JSON)");
+  });
+
+  const normalizeImportedItem = (raw) => {
+    const m = raw && raw.media ? raw.media : raw;
+    if (!m || !m.id) return null;
+    return {
+      id: Number(m.id),
+      title: m.title || m.originalTitle || `#${m.id}`,
+      originalTitle: m.originalTitle || m.title || "",
+      overview: m.overview || "",
+      poster: m.poster || m.posterPath || "",
+      backdrop: m.backdrop || m.backdropPath || "",
+      rating: Number(m.rating || 0),
+      date: m.date || m.releaseDate || "",
+      type: (m.type || m.mediaType) === "tv" ? "tv" : "movie",
+      genres: Array.isArray(m.genres) ? m.genres : []
+    };
+  };
+
+  const mergeByKey = (incoming, existing) => {
+    const out = [];
+    const seen = new Set();
+    [...incoming, ...existing].forEach((it) => {
+      if (!it || !it.id) return;
+      const k = `${it.type}-${it.id}`;
+      if (!seen.has(k)) { seen.add(k); out.push(it); }
+    });
+    return out;
+  };
+
+  document.getElementById("importBackupBtn")?.addEventListener("click", () => {
+    document.getElementById("importBackupInput")?.click();
+  });
+
+  document.getElementById("importBackupInput")?.addEventListener("change", async (ev) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const inWatchlist = Array.isArray(data.watchlist) ? data.watchlist.map(normalizeImportedItem).filter(Boolean) : [];
+      const rawHistory = Array.isArray(data.watchHistory) ? data.watchHistory : [];
+      const rawContinue = Array.isArray(data.continueWatching) ? data.continueWatching : [];
+      const inContinue = [...rawContinue, ...rawHistory].map(normalizeImportedItem).filter(Boolean);
+
+      if (!inWatchlist.length && !inContinue.length && !data.watchStats) {
+        showToast("الملف لا يحتوي على بيانات صالحة للاسترجاع");
+        return;
+      }
+
+      if (inWatchlist.length) {
+        state.watchlist = mergeByKey(inWatchlist, state.watchlist);
+        saveJson("negm_watchlist", state.watchlist);
+      }
+      if (inContinue.length) {
+        state.continueList = mergeByKey(inContinue, state.continueList).slice(0, 40);
+        saveJson("negm_continue", state.continueList);
+      }
+      if (data.watchStats && typeof data.watchStats === "object") {
+        state.watchStats = {
+          movieViews: Math.max(Number(state.watchStats?.movieViews || 0), Number(data.watchStats.movieViews || 0)),
+          seriesViews: Math.max(Number(state.watchStats?.seriesViews || 0), Number(data.watchStats.seriesViews || 0)),
+          movieMinutes: Math.max(Number(state.watchStats?.movieMinutes || 0), Number(data.watchStats.movieMinutes || 0)),
+          seriesMinutes: Math.max(Number(state.watchStats?.seriesMinutes || 0), Number(data.watchStats.seriesMinutes || 0)),
+          genres: { ...(state.watchStats?.genres || {}), ...(data.watchStats.genres || {}) }
+        };
+        saveJson("negm_watch_stats", state.watchStats);
+      }
+
+      renderHome();
+      renderViewingStats();
+      showToast(`تم الاسترجاع: ${inWatchlist.length} مفضلة • ${inContinue.length} سجل`);
+    } catch {
+      showToast("تعذّر قراءة ملف JSON — تأكد من صحة الملف");
+    }
+  });
+
   document.getElementById("requestWebNotifBtn").onclick = async () => {
     if ("Notification" in window) {
       const res = await Notification.requestPermission();
@@ -1118,7 +1259,7 @@
 
   // Search suggestions
   const sugBox = document.getElementById("searchSuggestions");
-  ["كيرة والجن", "Dune", "الفيل الأزرق", "Oppenheimer", "الحشاشين", "Breaking Bad"].forEach((s) => {
+  ["كيرة والجن", "الخلية", "Dune", "الفيل الأزرق", "تراب الماس", "ما وراء الطبيعة", "الكبير أوي", "Oppenheimer", "الحشاشين", "Breaking Bad", "Joker"].forEach((s) => {
     const b = document.createElement("button");
     b.className = "chip";
     b.textContent = s;
@@ -1218,11 +1359,35 @@
     start();
   }
 
+  function initCinemaIntro() {
+    const intro = document.getElementById("cinemaIntro");
+    if (!intro) return;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || sessionStorage.getItem("negm_intro_seen") === "1") return;
+
+    sessionStorage.setItem("negm_intro_seen", "1");
+    intro.hidden = false;
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      intro.classList.add("is-leaving");
+      setTimeout(() => { intro.hidden = true; }, 520);
+    };
+    intro.addEventListener("click", dismiss);
+    document.getElementById("introSkipBtn")?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      dismiss();
+    });
+    setTimeout(dismiss, 2450);
+  }
+
+  initCinemaIntro();
   initVipParticles();
   renderHome();
   handleHashRoute();
   hydrateFromTmdbIfConfigured();
   if (!state.hasPromptedNotif) {
-    setTimeout(() => { document.getElementById("notifPromptOverlay").hidden = false; }, 900);
+    setTimeout(() => { document.getElementById("notifPromptOverlay").hidden = false; }, 2900);
   }
 })();

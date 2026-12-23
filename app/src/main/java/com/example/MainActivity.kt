@@ -12,8 +12,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +88,7 @@ import com.example.data.model.MediaType
 import com.example.ui.MainTab
 import com.example.ui.MainViewModel
 import com.example.ui.components.ActorProfileDialog
+import com.example.ui.components.CinematicIntroSplash
 import com.example.ui.components.LocalActiveDownloadProgress
 import com.example.ui.components.LocalActiveEpisodeProgress
 import com.example.ui.components.LocalOfflineEpisodeKeys
@@ -437,8 +440,13 @@ fun NegmMoviesApp(
                                 filter = state.searchFilter,
                                 results = state.searchResults,
                                 isSearching = state.isSearching,
+                                isUsingLiveApi = state.feed.usingLiveApi,
                                 onFilterChange = viewModel::updateSearchFilter,
                                 onMediaClick = viewModel::openDetails,
+                                onOpenSettings = {
+                                    profileInitialSubTab = 2
+                                    viewModel.selectTab(MainTab.PROFILE)
+                                },
                                 onOpenMenu = openDrawer
                             )
                             MainTab.PROFILE -> ProfileSettingsScreen(
@@ -458,7 +466,9 @@ fun NegmMoviesApp(
                                 onSignOut = viewModel::signOut,
                                 onShowToast = viewModel::showToast,
                                 onPlayOffline = viewModel::playOfflineDownload,
-                                onDeleteOffline = viewModel::deleteOfflineDownload
+                                onDeleteOffline = viewModel::deleteOfflineDownload,
+                                onExportBackupJson = viewModel::exportBackupJson,
+                                onImportBackupJson = viewModel::importBackupJson
                             )
                         }
                     }
@@ -580,31 +590,13 @@ fun NegmMoviesApp(
             )
         }
 
-        // Branded VN Splash Overlay
+        // Interactive Netflix-style Cinematic Intro Splash
         AnimatedVisibility(
             visible = state.isSplashVisible,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(animationSpec = tween(250)),
+            exit = fadeOut(animationSpec = tween(420)) + scaleOut(targetScale = 1.12f, animationSpec = tween(420))
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(CinemaBlack)
-                    .statusBarsPadding(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Image(
-                        painter = painterResource(id = R.drawable.vn_logo_mark),
-                        contentDescription = "NEGM MOVIES VN Logo",
-                        modifier = Modifier
-                            .size(116.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                    )
-                    Text("NEGM MOVIES VIP", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                    CircularProgressIndicator(color = NegmRed, modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
-                }
-            }
+            CinematicIntroSplash(onDismiss = viewModel::dismissSplash)
         }
     }
     }

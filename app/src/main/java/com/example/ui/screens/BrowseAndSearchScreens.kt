@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mood
@@ -43,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -460,8 +462,10 @@ fun SearchScreen(
     filter: SearchFilter,
     results: List<MediaItem>,
     isSearching: Boolean,
+    isUsingLiveApi: Boolean = false,
     onFilterChange: (SearchFilter) -> Unit,
     onMediaClick: (MediaItem) -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
     onOpenMenu: (() -> Unit)? = null
 ) {
     val years = remember {
@@ -540,6 +544,40 @@ fun SearchScreen(
                 color = NegmRed,
                 trackColor = CinemaCard
             )
+        }
+
+        if (!isUsingLiveApi) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                color = CinemaCard,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .border(1.dp, NegmGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.Info, contentDescription = null, tint = NegmGold, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = "البحث الحالي يغطي الكتالوج المدمج. أضف مفتاح TMDB المجاني لفتح ملايين الأعمال الحية.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CinemaTextSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onOpenSettings != null) {
+                        TextButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier.testTag("search_open_tmdb_settings_button")
+                        ) {
+                            Text("الإعدادات", color = NegmGold, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
 
         // Suggestions

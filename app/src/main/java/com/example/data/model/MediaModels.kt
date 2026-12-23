@@ -338,10 +338,12 @@ data class SearchFilter(
 )
 
 object ArabicSearchNormalizer {
-    private val diacritics = Regex("[\\u064B-\\u065F\\u0670]")
+    private val diacritics = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
     private val searchNoise = setOf(
-        "فيلم", "مسلسل", "مشاهده", "مشاهدة", "اونلاين", "مترجم", "على", "علي", "موقع",
-        "نيجم", "نجم", "موفيز", "movie", "series", "watch", "online", "on", "negm", "movies"
+        "فيلم", "فلم", "مسلسل", "مشاهده", "مشاهدة", "شاهد", "اونلاين", "مترجم", "مدبلج",
+        "تحميل", "كامل", "حلقات", "موسم", "عايز", "ابحث", "هات", "شوف", "عن", "من", "في",
+        "على", "علي", "موقع", "تطبيق", "نيجم", "نجم", "موفيز",
+        "movie", "movies", "film", "series", "show", "watch", "online", "on", "the", "negm"
     )
 
     fun normalize(input: String): String {
@@ -351,6 +353,7 @@ object ArabicSearchNormalizer {
             .replace('أ', 'ا')
             .replace('إ', 'ا')
             .replace('آ', 'ا')
+            .replace('ٱ', 'ا')
             .replace('ة', 'ه')
             .replace('ى', 'ي')
             .replace('ؤ', 'و')
@@ -358,6 +361,10 @@ object ArabicSearchNormalizer {
             .replace(Regex("[^a-z0-9\\u0600-\\u06FF\\s]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+    }
+
+    private fun stripDefiniteArticle(token: String): String {
+        return if (token.startsWith("ال") && token.length >= 4) token.substring(2) else token
     }
 
     /**
@@ -378,6 +385,7 @@ object ArabicSearchNormalizer {
             listOf(
                 item.title,
                 item.originalTitle,
+                item.overview,
                 item.slug.replace('-', ' '),
                 item.genres.joinToString(" "),
                 item.country,
@@ -385,8 +393,14 @@ object ArabicSearchNormalizer {
                 item.director.orEmpty()
             ).joinToString(" ")
         )
-        return haystack.contains(core) || core.split(" ").all { token ->
-            token.length >= 2 && haystack.contains(token)
+        if (haystack.contains(core)) return true
+        val hayTokens = haystack.split(" ").filter { it.isNotBlank() }
+        val hayStemmed = hayTokens.joinToString(" ") { stripDefiniteArticle(it) }
+        val queryTokens = core.split(" ").filter { it.length >= 2 }
+        if (queryTokens.isEmpty()) return haystack.contains(core)
+        return queryTokens.all { token ->
+            val stemmed = stripDefiniteArticle(token)
+            haystack.contains(token) || (stemmed.length >= 2 && (haystack.contains(stemmed) || hayStemmed.contains(stemmed)))
         }
     }
 }

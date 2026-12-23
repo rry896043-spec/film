@@ -1,4 +1,4 @@
-const CACHE = "negm-movies-v3";
+const CACHE = "negm-movies-v4";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./assets/vn-logo.png", "./assets/hero-backdrop.jpg"];
 
 self.addEventListener("install", (e) => {

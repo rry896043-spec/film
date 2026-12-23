@@ -33,6 +33,27 @@
   </script>
 </head>
 <body>
+  <!-- Interactive Netflix-Style Cinematic Intro -->
+  <div id="cinemaIntro" class="cinema-intro" role="dialog" aria-label="افتتاحية NEGM MOVIES VIP" hidden>
+    <div class="intro-spotlight" aria-hidden="true"></div>
+    <div class="intro-beam" aria-hidden="true"></div>
+    <div class="intro-stage">
+      <div class="intro-logo-wrap">
+        <div class="intro-halo" aria-hidden="true"></div>
+        <img src="assets/vn-logo.png" alt="NEGM MOVIES VN" class="intro-logo" />
+      </div>
+      <div class="intro-wordmark">
+        <span class="intro-title">NEGM <em>MOVIES</em></span>
+        <span class="intro-sub">VIP • شركة النجم للأفلام</span>
+        <span class="intro-sheen" aria-hidden="true"></span>
+      </div>
+      <div class="intro-progress" aria-hidden="true">
+        <div class="intro-progress-fill"></div>
+      </div>
+    </div>
+    <button type="button" id="introSkipBtn" class="intro-skip-btn">دخول العرض ‹</button>
+  </div>
+
   <!-- Ambient VIP Cinema Atmosphere -->
   <div class="vip-aurora" aria-hidden="true"></div>
   <canvas id="vipParticlesCanvas" class="vip-particles" aria-hidden="true"></canvas>
@@ -40,8 +61,12 @@
   <!-- Top Cinematic Header -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div style="display:flex;align-items:center;gap:8px">
-        <button class="icon-btn" id="openDrawerBtn" aria-label="القائمة الجانبية">☰</button>
+      <div class="topbar-start">
+        <button class="icon-btn" id="openDrawerBtn" aria-label="القائمة الجانبية">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line>
+          </svg>
+        </button>
         <button class="brand" id="brandHomeBtn" aria-label="الرئيسية">
           <img src="assets/vn-logo.png" alt="VN Logo" class="brand-logo" />
           <span class="brand-word">NEGM <em>MOVIES</em></span>
@@ -57,11 +82,23 @@
       </nav>
 
       <div class="topbar-actions">
-        <button class="icon-btn" id="openSearchBtn" aria-label="بحث">🔍</button>
-        <button class="icon-btn" id="openNotifBtn" aria-label="الإشعارات">
-          🔔<span class="notif-dot" id="notifDot" hidden></span>
+        <button class="icon-btn" id="openSearchBtn" aria-label="بحث">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
         </button>
-        <button class="icon-btn" id="openSettingsBtn" aria-label="الإعدادات">⚙️</button>
+        <button class="icon-btn" id="openNotifBtn" aria-label="الإشعارات">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="notif-dot" id="notifDot" hidden></span>
+        </button>
+        <button class="icon-btn" id="openSettingsBtn" aria-label="الإعدادات">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
@@ -243,6 +280,18 @@
           </div>
           <p class="muted" id="statsHint" style="margin-top:8px">ابدأ مشاهدة الأفلام والمسلسلات ليتم حساب إجمالي ساعاتك وإحصائياتك تلقائياً.</p>
         </div>
+        <div class="panel-card backup-panel" id="jsonBackupCard" style="margin-bottom:14px">
+          <div class="backup-panel-head">
+            <h3>حفظ واسترجاع البيانات (JSON)</h3>
+            <span class="backup-badge">محلي • آمن</span>
+          </div>
+          <p class="muted" style="margin-bottom:12px">صدّر قائمة المفضلات وسجل المشاهدة وإحصائياتك كملف JSON محلي لاسترجاعها لاحقاً أو نقلها بين التطبيق والويب بكل سهولة.</p>
+          <div class="backup-actions">
+            <button type="button" class="btn btn-gold full" id="exportBackupBtn">⬇ تصدير النسخة الاحتياطية (JSON)</button>
+            <button type="button" class="btn btn-glass full" id="importBackupBtn">⬆ استرجاع من ملف JSON</button>
+            <input type="file" id="importBackupInput" accept=".json,application/json" hidden />
+          </div>
+        </div>
         <div class="panel-card">
           <label class="field-label">مفتاح TMDB API Key (اختياري لجلب أحدث البيانات الحية)</label>
           <input type="password" id="tmdbKeyInput" class="text-input" placeholder="أدخل مفتاح TMDB هنا..." />
@@ -267,6 +316,10 @@
       <div class="search-bar">
         <input type="search" id="searchInput" class="text-input" placeholder="ابحث بالعربية أو الإنجليزية... (مثال: فيلم كثيب أو Dune)" autocomplete="off" />
         <button class="icon-btn" id="closeSearchBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="search-api-hint" id="searchApiHint" hidden>
+        <span>البحث يغطي الكتالوج المدمج حالياً. أضف مفتاح TMDB المجاني لفتح ملايين الأعمال الحية بالعربية والإنجليزية.</span>
+        <button type="button" class="hint-link-btn" id="searchGoSettingsBtn">الإعدادات</button>
       </div>
       <div class="chips-row" id="searchSuggestions"></div>
       <div class="chips-row">

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +29,8 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OfflinePin
@@ -60,13 +64,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.PersistedState
@@ -107,7 +119,9 @@ fun ProfileSettingsScreen(
     onSignOut: () -> Unit,
     onShowToast: (String) -> Unit,
     onPlayOffline: (OfflineDownload) -> Unit = {},
-    onDeleteOffline: (OfflineDownload) -> Unit = {}
+    onDeleteOffline: (OfflineDownload) -> Unit = {},
+    onExportBackupJson: suspend () -> String = { "{}" },
+    onImportBackupJson: (String) -> Unit = {}
 ) {
     val subTabs = remember { listOf("حسابي", "VIP", "الإعدادات") }
     var selectedSubTab by remember { mutableIntStateOf(initialSubTab.coerceIn(0, subTabs.lastIndex)) }
@@ -228,7 +242,9 @@ fun ProfileSettingsScreen(
                 onClearHistory = onClearHistory,
                 onClearWatchlist = onClearWatchlist,
                 onSignOut = onSignOut,
-                onShowToast = onShowToast
+                onShowToast = onShowToast,
+                onExportBackupJson = onExportBackupJson,
+                onImportBackupJson = onImportBackupJson
             )
         }
     }
@@ -510,8 +526,47 @@ private fun SettingsTab(
     onClearHistory: () -> Unit,
     onClearWatchlist: () -> Unit,
     onSignOut: () -> Unit,
-    onShowToast: (String) -> Unit
+    onShowToast: (String) -> Unit,
+    onExportBackupJson: suspend () -> String,
+    onImportBackupJson: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                val json = onExportBackupJson()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: error("تعذّر فتح الملف للحفظ")
+                }
+            }.onSuccess {
+                onShowToast("تم تصدير النسخة الاحتياطية بنجاح (JSON)")
+            }.onFailure {
+                onShowToast("تعذّر حفظ ملف النسخة الاحتياطية")
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val raw = runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: error("تعذّر قراءة الملف")
+                }
+            }
+            raw.onSuccess { onImportBackupJson(it) }
+                .onFailure { onShowToast("تعذّر قراءة ملف JSON المختار") }
+        }
+    }
+
     var tmdbKey by remember(settings.tmdbApiKeyOverride) { mutableStateOf(settings.tmdbApiKeyOverride) }
     var siteUrl by remember(settings.websiteBaseUrl) { mutableStateOf(settings.websiteBaseUrl) }
     val qualities = listOf("Auto (HD)", "1080p", "720p", "480p")
@@ -598,6 +653,56 @@ private fun SettingsTab(
                         style = MaterialTheme.typography.bodySmall,
                         color = CinemaTextMuted
                     )
+                }
+            }
+        }
+        item {
+            Surface(
+                color = CinemaCard,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, NegmGold.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
+                    .testTag("settings_json_backup_card")
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "حفظ واسترجاع السجل والمفضلات (JSON)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "صدّر قائمة مفضلاتك وسجل المشاهدة كملف JSON محلي على جهازك، واسترجعه في أي وقت أو انقله لموقع الويب بسهولة.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CinemaTextSecondary
+                    )
+                    Button(
+                        onClick = {
+                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                            exportLauncher.launch("negm-movies-backup-$stamp.json")
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NegmGold, contentColor = Color.Black),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_export_json_button")
+                    ) {
+                        Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("تصدير النسخة الاحتياطية (JSON)", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_import_json_button")
+                    ) {
+                        Icon(Icons.Rounded.FileUpload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("استرجاع من ملف JSON", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
