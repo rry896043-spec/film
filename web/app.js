@@ -3,6 +3,41 @@
 
   const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
   const TMDB_BACKDROP = "https://image.tmdb.org/t/p/w1280";
+  const DEFAULT_TMDB_KEY = "108786103b4b14c7a0880d768bc9f865";
+  const THEME_LABELS = { ruby: "أحمر ياقوتي", gold: "ذهبي منتصف الليل", emerald: "أخضر زمردي" };
+
+  const DEFAULT_INTENTS = {
+    types: {
+      movie: ["فيلم", "فلم", "افلام", "أفلام", "movie", "movies", "film"],
+      tv: ["مسلسل", "مسلسلات", "series", "show", "tv"]
+    },
+    regions: [
+      { key: "eg", label: "مصري", country: "EG", lang: "ar", keywords: ["مصري", "مصريه", "مصرى", "مصرية", "مصر", "egyptian", "egypt"] },
+      { key: "ar", label: "عربي", country: "", lang: "ar", keywords: ["عربي", "عربيه", "عربى", "عربية", "arabic", "arab"] },
+      { key: "kr", label: "كوري", country: "KR", lang: "ko", keywords: ["كوري", "كوريه", "korean", "korea", "kdrama"] },
+      { key: "tr", label: "تركي", country: "TR", lang: "tr", keywords: ["تركي", "تركيه", "turkish", "turkey"] },
+      { key: "in", label: "هندي", country: "IN", lang: "hi", keywords: ["هندي", "هنديه", "indian", "bollywood", "hindi"] },
+      { key: "jp", label: "ياباني/أنمي", country: "JP", lang: "ja", keywords: ["ياباني", "انمي", "أنمي", "anime", "japanese"] },
+      { key: "us", label: "أجنبي/هوليوود", country: "US", lang: "en", keywords: ["اجنبي", "أجنبي", "امريكي", "أمريكي", "هوليوود", "hollywood", "english", "american"] }
+    ],
+    genres: [
+      { id: 28, tvId: 10759, label: "أكشن", keywords: ["اكشن", "أكشن", "حركه", "قتال", "action"] },
+      { id: 35, tvId: 35, label: "كوميدي", keywords: ["كوميدي", "كوميديا", "ضحك", "comedy", "funny"] },
+      { id: 27, tvId: 9648, label: "رعب", keywords: ["رعب", "مرعب", "مخيف", "اشباح", "horror", "scary"] },
+      { id: 18, tvId: 18, label: "دراما", keywords: ["دراما", "اجتماعي", "حزين", "drama"] },
+      { id: 878, tvId: 10765, label: "خيال علمي", keywords: ["خيال", "فضاء", "مستقبل", "sci-fi", "scifi"] },
+      { id: 10749, tvId: 10749, label: "رومانسي", keywords: ["رومانسي", "رومانسيه", "حب", "romance", "romantic"] },
+      { id: 53, tvId: 9648, label: "إثارة", keywords: ["اثاره", "إثارة", "تشويق", "غموض", "thriller", "mystery"] },
+      { id: 80, tvId: 80, label: "جريمة", keywords: ["جريمه", "جريمة", "مافيا", "عصابات", "crime"] },
+      { id: 36, tvId: 18, label: "تاريخي", keywords: ["تاريخي", "تاريخ", "حرب", "history", "war"] },
+      { id: 16, tvId: 16, label: "أنميشن", keywords: ["انميشن", "كرتون", "اطفال", "animation", "cartoon"] }
+    ]
+  };
+  let smartIntents = DEFAULT_INTENTS;
+  fetch("./search-intents.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => { if (data && Array.isArray(data.genres)) smartIntents = { ...DEFAULT_INTENTS, ...data }; })
+    .catch(() => {});
 
   const CURATED = [
     { id: 693134, title: "كثيب: الجزء الثاني", originalTitle: "Dune: Part Two", overview: "يتحد بول أتريديس مع تشاني والفريمن في رحلة انتقام مصيرية ضد المتآمرين.", poster: "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg", backdrop: "/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg", rating: 8.4, date: "2024-02-27", type: "movie", genres: ["خيال علمي", "مغامرة"], tags: ["featured", "top10", "popular", "recommended"] },
@@ -97,6 +132,9 @@
     selectedStars: 5,
     tmdbKey: localStorage.getItem("negm_tmdb_key") || "",
     siteBaseUrl: localStorage.getItem("negm_site_url") || "",
+    themeAccent: localStorage.getItem("negm_theme_accent") || "ruby",
+    sandboxEnabled: localStorage.getItem("negm_sandbox_enabled") !== "false",
+    followingPublisher: localStorage.getItem("negm_following_publisher") === "true",
     watchlist: readJson("negm_watchlist", []),
     continueList: readJson("negm_continue", []),
     watchStats: readJson("negm_watch_stats", { movieViews: 0, seriesViews: 0, movieMinutes: 0, seriesMinutes: 0, genres: {} }),
@@ -105,6 +143,112 @@
     hasRated: localStorage.getItem("negm_has_rated") === "true",
     hasPromptedNotif: localStorage.getItem("negm_notif_prompted") === "true"
   };
+
+  const activeTmdbKey = () => (state.tmdbKey || "").trim() || DEFAULT_TMDB_KEY;
+
+  function applyTheme(accentId) {
+    const valid = THEME_LABELS[accentId] ? accentId : "ruby";
+    state.themeAccent = valid;
+    localStorage.setItem("negm_theme_accent", valid);
+    document.documentElement.dataset.theme = valid;
+    const lbl = document.getElementById("activeThemeLabel");
+    if (lbl) lbl.textContent = THEME_LABELS[valid];
+    document.querySelectorAll("#themeSwatches .theme-swatch").forEach((el) => {
+      el.classList.toggle("active", el.dataset.theme === valid);
+    });
+  }
+
+  function applySandboxState(enabled) {
+    state.sandboxEnabled = Boolean(enabled);
+    localStorage.setItem("negm_sandbox_enabled", state.sandboxEnabled ? "true" : "false");
+    const toggle = document.getElementById("sandboxToggle");
+    if (toggle) toggle.checked = state.sandboxEnabled;
+    const pill = document.getElementById("sandboxStatusPill");
+    if (pill) {
+      pill.textContent = state.sandboxEnabled ? "مفعّل" : "متوقف";
+      pill.className = `sandbox-status-pill ${state.sandboxEnabled ? "is-on" : "is-off"}`;
+    }
+    const shield = document.getElementById("playerShieldBadge");
+    const shieldTxt = document.getElementById("playerShieldText");
+    if (shield) shield.className = `player-shield-badge ${state.sandboxEnabled ? "is-on" : "is-off"}`;
+    if (shieldTxt) {
+      shieldTxt.textContent = state.sandboxEnabled
+        ? "Sandbox مفعّل (وضع Brave) • حظر الإعلانات والنوافذ المنبثقة"
+        : "Sandbox متوقف • سيظهر تحذير قبل فتح أي رابط خارجي";
+    }
+    const frame = document.getElementById("playerIframe");
+    if (frame) {
+      if (state.sandboxEnabled) {
+        frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-presentation allow-fullscreen");
+      } else {
+        frame.removeAttribute("sandbox");
+      }
+    }
+  }
+
+  function confirmOrOpenExternal(url) {
+    if (!url) return;
+    if (state.sandboxEnabled) {
+      showToast("🛡️ تم حظر تحويل خارجي بواسطة وضع Sandbox");
+      return;
+    }
+    let host = url;
+    try { host = new URL(url).host || url; } catch {}
+    const hostEl = document.getElementById("externalWarnHost");
+    if (hostEl) hostEl.textContent = host;
+    const overlay = document.getElementById("externalWarnOverlay");
+    if (overlay) {
+      overlay.dataset.pendingUrl = url;
+      overlay.hidden = false;
+    }
+  }
+
+  function applyPublisherFollowUi() {
+    const btn = document.getElementById("publisherFollowBtn");
+    if (!btn) return;
+    btn.classList.toggle("is-following", state.followingPublisher);
+    btn.textContent = state.followingPublisher ? "متابَع ✓" : "متابعة";
+    const cnt = document.getElementById("publisherWorksCount");
+    if (cnt) cnt.textContent = `${state.catalog.length}+`;
+  }
+
+  function parseSmartIntent(rawQuery) {
+    const norm = normalizeAr(rawQuery);
+    if (!norm) return null;
+    const tokens = norm.split(" ").filter(Boolean);
+    let mediaType = null;
+    const typeLists = smartIntents.types || DEFAULT_INTENTS.types;
+    if (tokens.some((t) => (typeLists.movie || []).map(normalizeAr).includes(t))) mediaType = "movie";
+    if (tokens.some((t) => (typeLists.tv || []).map(normalizeAr).includes(t))) mediaType = "tv";
+
+    let region = null;
+    for (const r of (smartIntents.regions || DEFAULT_INTENTS.regions)) {
+      if ((r.keywords || []).some((kw) => norm.includes(normalizeAr(kw)))) {
+        region = r;
+        break;
+      }
+    }
+    const matchedGenres = [];
+    for (const g of (smartIntents.genres || DEFAULT_INTENTS.genres)) {
+      if ((g.keywords || []).some((kw) => norm.includes(normalizeAr(kw)))) {
+        matchedGenres.push(g);
+      }
+    }
+    const yearMatch = norm.match(/\b(19|20)\d{2}\b/);
+    const year = yearMatch ? yearMatch[0] : "";
+    const isBestSort = ["افضل", "أفضل", "احسن", "أحسن", "توب", "top", "best", "رائج", "مشهور", "اعلي"].some((w) => norm.includes(normalizeAr(w)));
+    const isSmart = Boolean(region || matchedGenres.length || year || isBestSort);
+    if (!isSmart) return null;
+    const parts = [];
+    if (mediaType === "movie") parts.push("أفلام");
+    else if (mediaType === "tv") parts.push("مسلسلات");
+    else parts.push("أعمال");
+    if (matchedGenres.length) parts.push(matchedGenres.map((g) => g.label).join(" • "));
+    if (region) parts.push(region.label);
+    if (year) parts.push(year);
+    if (isBestSort) parts.push("الأعلى تقييماً");
+    return { mediaType, region, matchedGenres, year, isBestSort, label: parts.join(" — ") };
+  }
 
   function readJson(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; }
@@ -221,6 +365,7 @@
         ${posterHtml}
         <span class="card-badge ${item.type === "tv" ? "tv" : ""}">${item.type === "tv" ? "مسلسل" : "فيلم"}</span>
         <span class="card-rating">★ ${Number(item.rating || 0).toFixed(1)}</span>
+        <span class="card-watch-pill">▶ مشاهده</span>
       </div>
       <div class="card-title">${escapeHtml(item.title)}</div>`;
     el.onclick = () => openDetails(item);
@@ -378,11 +523,12 @@
     renderWorks(creditsForActor(actor.id));
     document.getElementById("actorOverlay").hidden = false;
 
-    if (state.tmdbKey && !(actor.id >= 10000 && actor.id < 11000)) {
+    const tKey = activeTmdbKey();
+    if (tKey && !(actor.id >= 10000 && actor.id < 11000)) {
       try {
         const [pRes, cRes] = await Promise.all([
-          fetch(`https://api.themoviedb.org/3/person/${actor.id}?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`),
-          fetch(`https://api.themoviedb.org/3/person/${actor.id}/combined_credits?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`)
+          fetch(`https://api.themoviedb.org/3/person/${actor.id}?api_key=${encodeURIComponent(tKey)}&language=ar-SA`),
+          fetch(`https://api.themoviedb.org/3/person/${actor.id}/combined_credits?api_key=${encodeURIComponent(tKey)}&language=ar-SA`)
         ]);
         if (pRes.ok) {
           const p = await pRes.json();
@@ -503,8 +649,17 @@
     document.getElementById("detailsMoreBtn").setAttribute("aria-expanded", "false");
     renderActorsRow("detailsCastRow", castForMedia(item.id));
 
-    if (state.tmdbKey) {
-      fetch(`https://api.themoviedb.org/3/${item.type}/${item.id}/credits?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`)
+    applyPublisherFollowUi();
+    applySandboxState(state.sandboxEnabled);
+
+    const trailersSec = document.getElementById("detailsTrailersSection");
+    const trailersRow = document.getElementById("detailsTrailersRow");
+    if (trailersSec) trailersSec.hidden = true;
+    if (trailersRow) trailersRow.innerHTML = "";
+
+    const tKey = activeTmdbKey();
+    if (tKey) {
+      fetch(`https://api.themoviedb.org/3/${item.type}/${item.id}/credits?api_key=${encodeURIComponent(tKey)}&language=ar-SA`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           const remoteCast = (data?.cast || []).slice(0, 12).map((c) => ({
@@ -519,6 +674,40 @@
           }
         })
         .catch(() => {});
+
+      const loadVideosLang = (lang) =>
+        fetch(`https://api.themoviedb.org/3/${item.type}/${item.id}/videos?api_key=${encodeURIComponent(tKey)}&language=${lang}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => (d?.results || []).filter((v) => v.site === "YouTube" && v.key))
+          .catch(() => []);
+
+      Promise.all([loadVideosLang("ar-SA"), loadVideosLang("en-US")]).then(([arVids, enVids]) => {
+        if (state.activeItem?.id !== item.id) return;
+        const merged = [];
+        const seenKeys = new Set();
+        [...arVids, ...enVids].forEach((v) => {
+          if (!seenKeys.has(v.key)) { seenKeys.add(v.key); merged.push(v); }
+        });
+        const top = merged.slice(0, 8);
+        if (top.length && trailersSec && trailersRow) {
+          trailersRow.innerHTML = "";
+          top.forEach((v) => {
+            const label = v.type === "Trailer" ? "إعلان رسمي" : v.type === "Teaser" ? "تشويق" : "لقطة";
+            const card = document.createElement("article");
+            card.className = "trailer-card";
+            card.innerHTML = `
+              <div class="trailer-thumb">
+                <img src="https://img.youtube.com/vi/${escapeHtml(v.key)}/hqdefault.jpg" alt="${escapeHtml(v.name)}" loading="lazy" />
+                <span class="trailer-tag">${label}</span>
+                <span class="trailer-play">▶</span>
+              </div>
+              <div class="trailer-name">${escapeHtml(v.name || label)}</div>`;
+            card.onclick = () => openTrailerModal(v);
+            trailersRow.appendChild(card);
+          });
+          trailersSec.hidden = false;
+        }
+      });
     }
 
     // Update page title & slug hash for SEO / shareable links
@@ -580,7 +769,21 @@
     document.getElementById("detailsOverlay").hidden = false;
   }
 
+  function openTrailerModal(video) {
+    if (!video?.key) return;
+    document.getElementById("trailerModalTitle").textContent = video.name || "الإعلان الرسمي";
+    document.getElementById("trailerIframe").src = `https://www.youtube.com/embed/${encodeURIComponent(video.key)}?autoplay=1&rel=0`;
+    document.getElementById("trailerYoutubeLink").href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.key)}`;
+    document.getElementById("trailerOverlay").hidden = false;
+  }
+
+  function closeTrailerModal() {
+    document.getElementById("trailerOverlay").hidden = true;
+    document.getElementById("trailerIframe").src = "";
+  }
+
   function closeDetails(triggerRating) {
+    closeTrailerModal();
     document.getElementById("detailsOverlay").hidden = true;
     document.getElementById("playerIframe").src = "";
     document.title = "NEGM MOVIES VIP — شركة النجم للأفلام";
@@ -807,22 +1010,60 @@
   }
 
   async function performSearch(query) {
+    const tKey = activeTmdbKey();
     const apiHint = document.getElementById("searchApiHint");
-    if (apiHint) apiHint.hidden = Boolean(state.tmdbKey);
-    const core = extractCoreQuery(query);
-    let results = state.catalog.filter((item) => {
-      if (state.searchType !== "all" && item.type !== state.searchType) return false;
-      return matchesSearch(item, core);
-    });
+    if (apiHint) apiHint.hidden = Boolean(tKey);
+    const smartBanner = document.getElementById("smartSearchBanner");
+    const smart = parseSmartIntent(query);
 
-    if (state.tmdbKey && core) {
-      try {
-        const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA&query=${encodeURIComponent(core)}`);
-        if (res.ok) {
-          const data = await res.json();
-          const remote = (data.results || [])
-            .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-            .map((r) => ({
+    if (smartBanner) {
+      if (smart) {
+        smartBanner.textContent = `🤖 بحث ذكي مصري: ${smart.label}`;
+        smartBanner.hidden = false;
+      } else {
+        smartBanner.hidden = true;
+      }
+    }
+
+    const effectiveType = state.searchType !== "all" ? state.searchType : (smart?.mediaType || "all");
+    let results = [];
+
+    if (smart) {
+      results = state.catalog.filter((item) => {
+        if (effectiveType !== "all" && item.type !== effectiveType) return false;
+        if (smart.year && !String(item.date || "").startsWith(smart.year)) return false;
+        if (smart.region?.key === "eg" && !(item.tags?.includes("egyptian") || item.tags?.includes("arabic_series") || /مصري|قاهرة|العباسية/.test(item.overview || ""))) return false;
+        if (smart.region?.key === "ar" && !(item.tags?.includes("arabic_movies") || item.tags?.includes("arabic_series") || item.tags?.includes("egyptian"))) return false;
+        if (smart.matchedGenres.length) {
+          const itemGenres = (item.genres || []).map(normalizeAr);
+          const wanted = smart.matchedGenres.map((g) => normalizeAr(g.label));
+          if (!wanted.some((w) => itemGenres.some((ig) => ig.includes(w) || w.includes(ig)))) return false;
+        }
+        return true;
+      });
+      if (smart.isBestSort) results.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+      if (tKey) {
+        const discoverTypes = effectiveType === "all" ? ["movie", "tv"] : [effectiveType];
+        const fetched = await Promise.all(discoverTypes.map(async (tp) => {
+          const params = new URLSearchParams({
+            api_key: tKey,
+            language: "ar-SA",
+            sort_by: smart.isBestSort ? "vote_average.desc" : "popularity.desc",
+            "vote_count.gte": smart.region?.country === "EG" ? "15" : "50"
+          });
+          if (smart.region?.lang) params.set("with_original_language", smart.region.lang);
+          if (smart.region?.country) params.set("with_origin_country", smart.region.country);
+          if (smart.matchedGenres.length) {
+            const gIds = smart.matchedGenres.map((g) => (tp === "tv" ? g.tvId || g.id : g.id)).filter(Boolean);
+            if (gIds.length) params.set("with_genres", gIds.join(","));
+          }
+          if (smart.year) params.set(tp === "tv" ? "first_air_date_year" : "primary_release_year", smart.year);
+          try {
+            const res = await fetch(`https://api.themoviedb.org/3/discover/${tp}?${params.toString()}`);
+            if (!res.ok) return [];
+            const data = await res.json();
+            return (data.results || []).slice(0, 14).map((r) => ({
               id: r.id,
               title: r.title || r.name,
               originalTitle: r.original_title || r.original_name || r.title || r.name,
@@ -831,17 +1072,51 @@
               backdrop: r.backdrop_path || "",
               rating: r.vote_average || 0,
               date: r.release_date || r.first_air_date || "",
-              type: r.media_type,
-              genres: []
+              type: tp,
+              genres: smart.matchedGenres.map((g) => g.label)
             }));
-          const seen = new Set(results.map((x) => `${x.type}-${x.id}`));
-          remote.forEach((r) => {
-            if (!seen.has(`${r.type}-${r.id}`) && (state.searchType === "all" || r.type === state.searchType)) {
-              results.push(r);
-            }
-          });
-        }
-      } catch {}
+          } catch { return []; }
+        }));
+        const seen = new Set(results.map((x) => `${x.type}-${x.id}`));
+        fetched.flat().forEach((r) => {
+          if (!seen.has(`${r.type}-${r.id}`)) { seen.add(`${r.type}-${r.id}`); results.push(r); }
+        });
+      }
+    } else {
+      const core = extractCoreQuery(query);
+      results = state.catalog.filter((item) => {
+        if (effectiveType !== "all" && item.type !== effectiveType) return false;
+        return matchesSearch(item, core);
+      });
+
+      if (tKey && core) {
+        try {
+          const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(tKey)}&language=ar-SA&query=${encodeURIComponent(core)}`);
+          if (res.ok) {
+            const data = await res.json();
+            const remote = (data.results || [])
+              .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+              .map((r) => ({
+                id: r.id,
+                title: r.title || r.name,
+                originalTitle: r.original_title || r.original_name || r.title || r.name,
+                overview: r.overview || "",
+                poster: r.poster_path || "",
+                backdrop: r.backdrop_path || "",
+                rating: r.vote_average || 0,
+                date: r.release_date || r.first_air_date || "",
+                type: r.media_type,
+                genres: []
+              }));
+            const seen = new Set(results.map((x) => `${x.type}-${x.id}`));
+            remote.forEach((r) => {
+              if (!seen.has(`${r.type}-${r.id}`) && (effectiveType === "all" || r.type === effectiveType)) {
+                results.push(r);
+              }
+            });
+          }
+        } catch {}
+      }
     }
 
     const box = document.getElementById("searchResults");
@@ -857,11 +1132,12 @@
   }
 
   async function hydrateFromTmdbIfConfigured() {
-    if (!state.tmdbKey) return;
+    const tKey = activeTmdbKey();
+    if (!tKey) return;
     try {
       const [mRes, tRes] = await Promise.all([
-        fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`),
-        fetch(`https://api.themoviedb.org/3/trending/tv/week?api_key=${encodeURIComponent(state.tmdbKey)}&language=ar-SA`)
+        fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${encodeURIComponent(tKey)}&language=ar-SA`),
+        fetch(`https://api.themoviedb.org/3/trending/tv/week?api_key=${encodeURIComponent(tKey)}&language=ar-SA`)
       ]);
       const mData = mRes.ok ? await mRes.json() : { results: [] };
       const tData = tRes.ok ? await tRes.json() : { results: [] };
@@ -873,6 +1149,7 @@
         const seen = new Set(mapped.map((x) => `${x.type}-${x.id}`));
         state.catalog = [...mapped, ...CURATED.filter((c) => !seen.has(`${c.type}-${c.id}`))];
         renderHome();
+        applyPublisherFollowUi();
       }
     } catch {}
   }
@@ -914,10 +1191,35 @@
   };
   document.getElementById("openSearchBtn").onclick = openSearch;
   document.getElementById("drawerSearchBtn")?.addEventListener("click", openSearch);
-  document.getElementById("publisherFollowBtn")?.addEventListener("click", (ev) => {
-    const btn = ev.currentTarget;
-    const following = btn.classList.toggle("is-following");
-    btn.textContent = following ? "متابَع ✓" : "متابعة";
+  document.getElementById("publisherFollowBtn")?.addEventListener("click", () => {
+    state.followingPublisher = !state.followingPublisher;
+    localStorage.setItem("negm_following_publisher", state.followingPublisher ? "true" : "false");
+    applyPublisherFollowUi();
+    showToast(state.followingPublisher ? "تمت متابعة شركة نجم فيلم ✓" : "تم إلغاء المتابعة");
+  });
+  document.querySelectorAll("#themeSwatches .theme-swatch").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.theme);
+      showToast(`تم تفعيل مظهر ${THEME_LABELS[state.themeAccent]}`);
+    });
+  });
+  document.getElementById("sandboxToggle")?.addEventListener("change", (ev) => {
+    applySandboxState(ev.target.checked);
+    showToast(ev.target.checked ? "تم تفعيل Sandbox — حظر صامت على طريقة Brave" : "تم إيقاف Sandbox — تحذير قبل فتح الروابط الخارجية");
+  });
+  document.getElementById("closeTrailerBtn")?.addEventListener("click", closeTrailerModal);
+  document.getElementById("trailerOverlay")?.addEventListener("click", (ev) => {
+    if (ev.target.id === "trailerOverlay") closeTrailerModal();
+  });
+  document.getElementById("externalWarnNoBtn")?.addEventListener("click", () => {
+    const ov = document.getElementById("externalWarnOverlay");
+    if (ov) { ov.hidden = true; ov.dataset.pendingUrl = ""; }
+  });
+  document.getElementById("externalWarnYesBtn")?.addEventListener("click", () => {
+    const ov = document.getElementById("externalWarnOverlay");
+    const target = ov?.dataset.pendingUrl || "";
+    if (ov) { ov.hidden = true; ov.dataset.pendingUrl = ""; }
+    if (target) window.open(target, "_blank", "noopener,noreferrer");
   });
   document.getElementById("closeSearchBtn").onclick = () => { document.getElementById("searchOverlay").hidden = true; };
   document.getElementById("searchGoSettingsBtn")?.addEventListener("click", () => {
@@ -980,6 +1282,10 @@
     const activeUrl = document.getElementById("playerIframe")?.src || "";
     if (!activeUrl) {
       showToast("اختر عملاً للتشغيل أولاً");
+      return;
+    }
+    if (!state.sandboxEnabled) {
+      confirmOrOpenExternal(activeUrl);
       return;
     }
     window.open(activeUrl, "_blank", "noopener,noreferrer");
@@ -1226,106 +1532,6 @@
     }
   });
 
-  // JSON Backup Export & Import (cross-compatible with Android backup JSON)
-  document.getElementById("exportBackupBtn")?.addEventListener("click", () => {
-    const payload = {
-      app: "NEGM_MOVIES_VIP",
-      version: 1,
-      exportedAt: Date.now(),
-      watchlist: state.watchlist,
-      watchHistory: state.continueList,
-      continueWatching: state.continueList,
-      watchStats: state.watchStats
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const stamp = new Date().toISOString().slice(0, 10);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `negm-movies-backup-${stamp}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("تم تصدير النسخة الاحتياطية بنجاح (JSON)");
-  });
-
-  const normalizeImportedItem = (raw) => {
-    const m = raw && raw.media ? raw.media : raw;
-    if (!m || !m.id) return null;
-    return {
-      id: Number(m.id),
-      title: m.title || m.originalTitle || `#${m.id}`,
-      originalTitle: m.originalTitle || m.title || "",
-      overview: m.overview || "",
-      poster: m.poster || m.posterPath || "",
-      backdrop: m.backdrop || m.backdropPath || "",
-      rating: Number(m.rating || 0),
-      date: m.date || m.releaseDate || "",
-      type: (m.type || m.mediaType) === "tv" ? "tv" : "movie",
-      genres: Array.isArray(m.genres) ? m.genres : []
-    };
-  };
-
-  const mergeByKey = (incoming, existing) => {
-    const out = [];
-    const seen = new Set();
-    [...incoming, ...existing].forEach((it) => {
-      if (!it || !it.id) return;
-      const k = `${it.type}-${it.id}`;
-      if (!seen.has(k)) { seen.add(k); out.push(it); }
-    });
-    return out;
-  };
-
-  document.getElementById("importBackupBtn")?.addEventListener("click", () => {
-    document.getElementById("importBackupInput")?.click();
-  });
-
-  document.getElementById("importBackupInput")?.addEventListener("change", async (ev) => {
-    const file = ev.target.files?.[0];
-    ev.target.value = "";
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-      const inWatchlist = Array.isArray(data.watchlist) ? data.watchlist.map(normalizeImportedItem).filter(Boolean) : [];
-      const rawHistory = Array.isArray(data.watchHistory) ? data.watchHistory : [];
-      const rawContinue = Array.isArray(data.continueWatching) ? data.continueWatching : [];
-      const inContinue = [...rawContinue, ...rawHistory].map(normalizeImportedItem).filter(Boolean);
-
-      if (!inWatchlist.length && !inContinue.length && !data.watchStats) {
-        showToast("الملف لا يحتوي على بيانات صالحة للاسترجاع");
-        return;
-      }
-
-      if (inWatchlist.length) {
-        state.watchlist = mergeByKey(inWatchlist, state.watchlist);
-        saveJson("negm_watchlist", state.watchlist);
-      }
-      if (inContinue.length) {
-        state.continueList = mergeByKey(inContinue, state.continueList).slice(0, 40);
-        saveJson("negm_continue", state.continueList);
-      }
-      if (data.watchStats && typeof data.watchStats === "object") {
-        state.watchStats = {
-          movieViews: Math.max(Number(state.watchStats?.movieViews || 0), Number(data.watchStats.movieViews || 0)),
-          seriesViews: Math.max(Number(state.watchStats?.seriesViews || 0), Number(data.watchStats.seriesViews || 0)),
-          movieMinutes: Math.max(Number(state.watchStats?.movieMinutes || 0), Number(data.watchStats.movieMinutes || 0)),
-          seriesMinutes: Math.max(Number(state.watchStats?.seriesMinutes || 0), Number(data.watchStats.seriesMinutes || 0)),
-          genres: { ...(state.watchStats?.genres || {}), ...(data.watchStats.genres || {}) }
-        };
-        saveJson("negm_watch_stats", state.watchStats);
-      }
-
-      renderHome();
-      renderViewingStats();
-      showToast(`تم الاسترجاع: ${inWatchlist.length} مفضلة • ${inContinue.length} سجل`);
-    } catch {
-      showToast("تعذّر قراءة ملف JSON — تأكد من صحة الملف");
-    }
-  });
-
   document.getElementById("requestWebNotifBtn").onclick = async () => {
     if ("Notification" in window) {
       const res = await Notification.requestPermission();
@@ -1357,9 +1563,9 @@
     document.getElementById("ratingOverlay").hidden = true;
   };
 
-  // Search suggestions
+  // Egyptian smart search suggestions
   const sugBox = document.getElementById("searchSuggestions");
-  ["كيرة والجن", "الخلية", "Dune", "الفيل الأزرق", "تراب الماس", "ما وراء الطبيعة", "الكبير أوي", "Oppenheimer", "الحشاشين", "Breaking Bad", "Joker"].forEach((s) => {
+  ["فيلم عربي مصري", "فيلم اكشن", "مسلسل رعب", "كوميدي مصري", "أفضل أفلام 2024", "مسلسل كوري", "كيرة والجن", "Dune", "الفيل الأزرق", "الحشاشين", "Breaking Bad"].forEach((s) => {
     const b = document.createElement("button");
     b.className = "chip";
     b.textContent = s;
@@ -1482,6 +1688,9 @@
     setTimeout(dismiss, 2450);
   }
 
+  applyTheme(state.themeAccent);
+  applySandboxState(state.sandboxEnabled);
+  applyPublisherFollowUi();
   initCinemaIntro();
   initVipParticles();
   renderHome();

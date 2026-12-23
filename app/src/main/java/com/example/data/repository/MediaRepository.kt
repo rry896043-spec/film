@@ -8,6 +8,7 @@ import com.example.data.model.CastMember
 import com.example.data.model.EpisodeInfo
 import com.example.data.model.MediaItem
 import com.example.data.model.MediaType
+import com.example.data.model.MediaVideo
 import com.example.data.model.SeasonInfo
 import com.example.data.network.TmdbClient
 import com.example.data.network.TmdbMediaDto
@@ -60,17 +61,17 @@ class MediaRepository {
                 val seriesDef = async { runCatching { TmdbClient.api.getTrendingSeries(apiKey, langCode).results }.getOrDefault(emptyList()) }
                 val arabicMoviesDef = async {
                     runCatching {
-                        TmdbClient.api.discoverMovies(apiKey, langCode, originalLanguage = "ar").results
+                        TmdbClient.api.discoverMovies(apiKey, langCode, originalLanguage = "ar", minVotes = 5).results
                     }.getOrDefault(emptyList())
                 }
                 val egyptianDef = async {
                     runCatching {
-                        TmdbClient.api.discoverMovies(apiKey, langCode, originCountry = "EG").results
+                        TmdbClient.api.discoverMovies(apiKey, langCode, originCountry = "EG", minVotes = 5).results
                     }.getOrDefault(emptyList())
                 }
                 val arabicSeriesDef = async {
                     runCatching {
-                        TmdbClient.api.discoverSeries(apiKey, langCode, originalLanguage = "ar").results
+                        TmdbClient.api.discoverSeries(apiKey, langCode, originalLanguage = "ar", minVotes = 3).results
                     }.getOrDefault(emptyList())
                 }
 
@@ -124,14 +125,86 @@ class MediaRepository {
         query: String,
         localPool: List<MediaItem>,
         userApiKeyOverride: String,
-        language: String
+        language: String,
+        smartIntent: SmartSearchIntent? = null
     ): List<MediaItem> = withContext(Dispatchers.IO) {
-        val localMatches = localPool.filter { ArabicSearchNormalizer.matches(it, query) }
+        val intent = smartIntent ?: EgyptianSmartSearch.parse(query)
         val apiKey = resolveTmdbApiKey(userApiKeyOverride)
+        val langCode = if (language == "en") "en-US" else "ar-SA"
+
+        // 1. Smart Egyptian intent discovery mode (e.g., "ابحث لي عن فيلم عربي مصري" or "فيلم اكشن")
+        if (intent.isSmartFilter) {
+            val localMatches = localPool.filter { EgyptianSmartSearch.matchesLocal(it, intent) }.let { list ->
+                when (intent.sortBy) {
+                    "vote_average.desc" -> list.sortedByDescending { it.rating }
+                    "primary_release_date.desc" -> list.sortedByDescending { it.releaseDate }
+                    else -> list
+                }
+            }
+            if (apiKey.isBlank()) return@withContext localMatches
+
+            val movieGenresParam = intent.movieGenreIds.takeIf { it.isNotEmpty() }?.joinToString(",")
+            val tvGenresParam = intent.tvGenreIds.takeIf { it.isNotEmpty() }?.joinToString(",")
+            val minVotes = if (intent.sortBy == "vote_average.desc") {
+                if (intent.originCountry == "EG" || intent.originalLanguage == "ar") 10 else 150
+            } else {
+                if (intent.originCountry == "EG" || intent.originalLanguage == "ar") 3 else 20
+            }
+
+            val remote = coroutineScope {
+                val wantMovies = intent.mediaType == null || intent.mediaType == MediaType.MOVIE
+                val wantTv = intent.mediaType == null || intent.mediaType == MediaType.TV
+
+                val moviesJob = if (wantMovies) async {
+                    runCatching {
+                        TmdbClient.api.discoverMovies(
+                            apiKey = apiKey,
+                            language = langCode,
+                            sortBy = intent.sortBy,
+                            originalLanguage = intent.originalLanguage,
+                            originCountry = intent.originCountry,
+                            genres = movieGenresParam,
+                            year = intent.year,
+                            minVotes = minVotes
+                        ).results.mapNotNull { it.toMediaItem(MediaType.MOVIE) }
+                    }.getOrDefault(emptyList())
+                } else null
+
+                val tvJob = if (wantTv) async {
+                    val tvSort = if (intent.sortBy == "primary_release_date.desc") "first_air_date.desc" else intent.sortBy
+                    runCatching {
+                        TmdbClient.api.discoverSeries(
+                            apiKey = apiKey,
+                            language = langCode,
+                            sortBy = tvSort,
+                            originalLanguage = intent.originalLanguage,
+                            originCountry = intent.originCountry,
+                            genres = tvGenresParam,
+                            year = intent.year,
+                            minVotes = if (intent.originCountry == "EG" || intent.originalLanguage == "ar") 2 else 20
+                        ).results.mapNotNull { it.toMediaItem(MediaType.TV) }
+                    }.getOrDefault(emptyList())
+                } else null
+
+                val m = moviesJob?.await().orEmpty()
+                val t = tvJob?.await().orEmpty()
+                (m + t)
+            }
+
+            // Combine remote (fresh posters from TMDB Discover) + local verified hits
+            val merged = (remote + localMatches).distinctBy { "${it.mediaType.apiValue}-${it.id}" }
+            return@withContext when (intent.sortBy) {
+                "vote_average.desc" -> merged.sortedByDescending { it.rating }
+                "primary_release_date.desc" -> merged.sortedByDescending { it.releaseDate }
+                else -> merged
+            }
+        }
+
+        // 2. Classic title/actor search mode (Arabic + English normalized)
+        val localMatches = localPool.filter { ArabicSearchNormalizer.matches(it, query) }
         if (apiKey.isBlank() || query.isBlank()) return@withContext localMatches
 
         val coreQuery = ArabicSearchNormalizer.extractCoreQuery(query)
-        val langCode = if (language == "en") "en-US" else "ar-SA"
         val remote = runCatching {
             TmdbClient.api.searchMulti(apiKey, coreQuery.ifBlank { query }, langCode).results
                 .filter { it.mediaType == "movie" || it.mediaType == "tv" }
@@ -139,6 +212,45 @@ class MediaRepository {
         }.getOrDefault(emptyList())
 
         (localMatches + remote).distinctBy { "${it.mediaType.apiValue}-${it.id}" }
+    }
+
+    suspend fun loadVideos(
+        media: MediaItem,
+        userApiKeyOverride: String,
+        language: String
+    ): List<MediaVideo> = withContext(Dispatchers.IO) {
+        val apiKey = resolveTmdbApiKey(userApiKeyOverride)
+        if (apiKey.isBlank()) return@withContext emptyList()
+        val primaryLang = if (language == "en") "en-US" else "ar-SA"
+        val primary = runCatching {
+            TmdbClient.api.getVideos(media.mediaType.apiValue, media.id, apiKey, primaryLang).results
+        }.getOrDefault(emptyList())
+
+        val fallback = if (primary.size < 3 && primaryLang != "en-US") {
+            runCatching {
+                TmdbClient.api.getVideos(media.mediaType.apiValue, media.id, apiKey, "en-US").results
+            }.getOrDefault(emptyList())
+        } else emptyList()
+
+        (primary + fallback)
+            .filter { it.site.equals("YouTube", ignoreCase = true) && it.key.isNotBlank() }
+            .distinctBy { it.key }
+            .sortedWith(
+                compareByDescending<com.example.data.network.TmdbVideoDto> { it.type.equals("Trailer", true) }
+                    .thenByDescending { it.official }
+                    .thenByDescending { it.type.equals("Teaser", true) }
+            )
+            .take(10)
+            .map {
+                MediaVideo(
+                    id = it.id.ifBlank { it.key },
+                    key = it.key,
+                    name = it.name.ifBlank { media.title },
+                    site = it.site,
+                    type = it.type,
+                    official = it.official
+                )
+            }
     }
 
     suspend fun loadCastAndDirector(
@@ -249,6 +361,13 @@ class MediaRepository {
             else -> if (!firstAirDate.isNullOrBlank() && releaseDate.isNullOrBlank()) MediaType.TV else defaultType
         }
         val resolvedTitle = title ?: name ?: originalTitle ?: originalName ?: return null
+        val resolvedGenres = genreIds.mapNotNull { EgyptianSmartSearch.genreNameAr(it) }.distinct()
+        val resolvedCountry = when {
+            originCountry.contains("EG") -> "مصر"
+            originalLanguage == "ar" -> "العالم العربي"
+            originCountry.isNotEmpty() -> originCountry.first()
+            else -> ""
+        }
         return MediaItem(
             id = id,
             title = resolvedTitle,
@@ -259,7 +378,8 @@ class MediaRepository {
             rating = voteAverage ?: 0.0,
             releaseDate = releaseDate ?: firstAirDate.orEmpty(),
             mediaType = resolvedType,
-            country = if (originalLanguage == "ar") "العالم العربي" else ""
+            genres = resolvedGenres,
+            country = resolvedCountry
         )
     }
 }

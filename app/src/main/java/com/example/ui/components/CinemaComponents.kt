@@ -95,6 +95,16 @@ import com.example.ui.theme.CinemaCard
 import com.example.ui.theme.CinemaElevated
 import com.example.ui.theme.CinemaTextMuted
 import com.example.ui.theme.CinemaTextSecondary
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import com.example.data.model.MediaVideo
+import com.example.ui.theme.LocalNegmAccent
 import com.example.ui.theme.NegmGold
 import com.example.ui.theme.NegmRed
 import com.example.ui.theme.NegmVermilion
@@ -202,136 +212,198 @@ fun AnimatedDownloadProgressRing(
 @Composable
 fun VerifiedPublisherCard(
     catalogCount: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFollowing: Boolean = false,
+    onToggleFollow: (() -> Unit)? = null
 ) {
-    var isFollowing by remember { mutableStateOf(false) }
+    var localFollowing by remember { mutableStateOf(false) }
+    val following = if (onToggleFollow != null) isFollowing else localFollowing
     val verifiedBlue = Color(0xFF1877F2)
+    val accent = LocalNegmAccent.current
 
     Surface(
         color = CinemaCard,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = modifier
             .fillMaxWidth()
             .border(
-                width = 1.dp,
+                width = 1.2.dp,
                 brush = Brush.linearGradient(
-                    listOf(verifiedBlue.copy(alpha = 0.55f), NegmGold.copy(alpha = 0.35f), CinemaBorder)
+                    listOf(verifiedBlue.copy(alpha = 0.65f), accent.primary.copy(alpha = 0.45f), NegmGold.copy(alpha = 0.35f))
                 ),
-                shape = RoundedCornerShape(18.dp)
+                shape = RoundedCornerShape(20.dp)
             )
             .testTag("verified_publisher_card")
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.size(54.dp)) {
-                    Image(
-                        painter = painterResource(id = R.drawable.vn_logo_mark),
-                        contentDescription = "شعار نجم فيلم",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .border(2.dp, verifiedBlue, CircleShape)
+        Column {
+            // Corporate VIP Gradient Cover Banner
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                accent.dark.copy(alpha = 0.85f),
+                                Color(0xFF101829),
+                                verifiedBlue.copy(alpha = 0.55f)
+                            )
+                        )
                     )
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(20.dp)
-                            .align(Alignment.BottomEnd)
-                            .clip(CircleShape)
-                            .background(CinemaCard)
-                            .padding(2.dp),
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .border(1.dp, NegmGold.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = "حساب رسمي موثق",
-                            tint = verifiedBlue,
-                            modifier = Modifier.size(16.dp)
+                        Text(
+                            text = "★ OFFICIAL GLOBAL STUDIO",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontFamily = OutfitFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
+                            ),
+                            color = NegmGold
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            text = "نجم فيلم",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = "موثق",
-                            tint = verifiedBlue,
-                            modifier = Modifier.size(18.dp)
-                        )
+            }
+
+            Column(
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.size(60.dp)) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(NegmGold.copy(alpha = 0.16f))
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.sweepGradient(
+                                        listOf(verifiedBlue, NegmGold, accent.primary, verifiedBlue)
+                                    )
+                                )
+                                .padding(2.5.dp)
                         ) {
-                            Text(
-                                text = "OFFICIAL",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontFamily = OutfitFontFamily),
-                                color = NegmGold
+                            Image(
+                                painter = painterResource(id = R.drawable.vn_logo_mark),
+                                contentDescription = "شعار نجم فيلم",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(CinemaBlack)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .align(Alignment.BottomEnd)
+                                .clip(CircleShape)
+                                .background(CinemaCard)
+                                .padding(2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = "حساب رسمي موثق",
+                                tint = verifiedBlue,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
-                    Text(
-                        text = "NEGM FILM • شركة النجم للأفلام العالمية",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = CinemaTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = "نجم فيلم",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = "موثق",
+                                tint = verifiedBlue,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Text(
+                            text = "NEGM FILM • شركة النجم للأفلام العالمية",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CinemaTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            if (onToggleFollow != null) onToggleFollow()
+                            else localFollowing = !localFollowing
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (following) CinemaElevated else verifiedBlue,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .border(
+                                width = if (following) 1.dp else 0.dp,
+                                color = if (following) Color(0xFF4CAF50).copy(alpha = 0.7f) else Color.Transparent,
+                                shape = RoundedCornerShape(22.dp)
+                            )
+                            .testTag("publisher_follow_button")
+                    ) {
+                        Text(
+                            text = if (following) "متابَع ✓" else "متابعة",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-                Button(
-                    onClick = { isFollowing = !isFollowing },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isFollowing) CinemaElevated else verifiedBlue,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(20.dp),
+
+                // Corporate showcase stats row
+                Row(
                     modifier = Modifier
-                        .height(48.dp)
-                        .testTag("publisher_follow_button")
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(CinemaBlack.copy(alpha = 0.65f))
+                        .border(1.dp, CinemaBorder, RoundedCornerShape(14.dp))
+                        .padding(vertical = 10.dp, horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Text(
-                        text = if (isFollowing) "متابَع ✓" else "متابعة",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    PublisherStatItem(value = "$catalogCount+", label = "أعمال")
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(CinemaBorder))
+                    PublisherStatItem(value = "1M+", label = "متابع")
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(CinemaBorder))
+                    PublisherStatItem(value = "100M+", label = "إعجاب ومشاهدة")
+                    Box(modifier = Modifier.width(1.dp).height(28.dp).background(CinemaBorder))
+                    PublisherStatItem(value = "100%", label = "موثق")
                 }
-            }
 
-            // Company showcase stats row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(CinemaBlack.copy(alpha = 0.55f))
-                    .padding(vertical = 10.dp, horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                PublisherStatItem(value = "$catalogCount+", label = "أعمال متاحة")
-                Box(modifier = Modifier.width(1.dp).height(28.dp).background(CinemaBorder))
-                PublisherStatItem(value = "1M+", label = "متابع")
-                Box(modifier = Modifier.width(1.dp).height(28.dp).background(CinemaBorder))
-                PublisherStatItem(value = "100%", label = "قناة موثقة")
+                Text(
+                    text = "الموزع والناشر الرسمي لأحدث الأفلام والمسلسلات العربية والعالمية على منصة NEGM MOVIES VIP — تابعنا لتصلك أحدث الإصدارات أولاً بأول.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CinemaTextMuted
+                )
             }
-
-            Text(
-                text = "الموزع والناشر الرسمي لأحدث الأفلام والمسلسلات العربية والعالمية على منصة NEGM MOVIES VIP.",
-                style = MaterialTheme.typography.bodySmall,
-                color = CinemaTextMuted
-            )
         }
     }
 }
@@ -343,7 +415,8 @@ private fun PublisherStatItem(value: String, label: String) {
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.Black,
-                fontFamily = OutfitFontFamily
+                fontFamily = OutfitFontFamily,
+                fontSize = 13.sp
             ),
             color = NegmGold
         )
@@ -352,6 +425,179 @@ private fun PublisherStatItem(value: String, label: String) {
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = CinemaTextSecondary
         )
+    }
+}
+
+@Composable
+fun TrailersClipsStrip(
+    videos: List<MediaVideo>,
+    onSelectVideo: (MediaVideo) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "اللقطات والإعلان الرسمي"
+) {
+    if (videos.isEmpty()) return
+    val accent = LocalNegmAccent.current
+    Column(modifier = modifier.fillMaxWidth()) {
+        CinemaSectionHeader(title = title)
+        LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(videos, key = { "vid_${it.key}" }) { video ->
+                Surface(
+                    color = CinemaCard,
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = { onSelectVideo(video) },
+                    modifier = Modifier
+                        .width(196.dp)
+                        .border(1.dp, accent.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                        .testTag("trailer_card_${video.key}")
+                ) {
+                    Column {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .background(CinemaBlack)
+                        ) {
+                            SubcomposeAsyncImage(
+                                model = video.thumbnailUrl,
+                                contentDescription = video.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.35f))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .align(Alignment.Center)
+                                    .clip(CircleShape)
+                                    .background(accent.primary.copy(alpha = 0.92f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = "تشغيل ${video.labelAr}",
+                                    tint = accent.onPrimary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(6.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color.Black.copy(alpha = 0.78f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = video.labelAr,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                    color = NegmGold
+                                )
+                            }
+                        }
+                        Text(
+                            text = video.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun TrailerViewerDialog(
+    video: MediaVideo,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val accent = LocalNegmAccent.current
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = CinemaCard,
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, accent.primary.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                .testTag("trailer_viewer_dialog")
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = video.labelAr,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent.secondary
+                        )
+                        Text(
+                            text = video.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = "إغلاق", tint = Color.White)
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black)
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                setBackgroundColor(android.graphics.Color.BLACK)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.mediaPlaybackRequiresUserGesture = false
+                                webChromeClient = WebChromeClient()
+                                webViewClient = WebViewClient()
+                                loadUrl(video.embedUrl)
+                            }
+                        },
+                        onRelease = {
+                            it.stopLoading()
+                            it.destroy()
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(video.watchUrl)))
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("فتح في YouTube", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }
 
@@ -643,6 +889,23 @@ fun MoviePosterCard(
                         color = Color.White
                     )
                 }
+            }
+            // Quick Watch pill badge on poster
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = "مشاهدة ${item.title}",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
         Text(

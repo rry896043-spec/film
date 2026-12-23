@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mood
@@ -45,7 +44,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -465,6 +463,7 @@ fun SearchScreen(
     results: List<MediaItem>,
     isSearching: Boolean,
     isUsingLiveApi: Boolean = false,
+    smartIntentLabel: String? = null,
     onFilterChange: (SearchFilter) -> Unit,
     onMediaClick: (MediaItem) -> Unit,
     onOpenSettings: (() -> Unit)? = null,
@@ -582,13 +581,49 @@ fun SearchScreen(
             }
         }
 
-        // Suggestions
+        if (!smartIntentLabel.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                    .testTag("smart_search_intent_banner")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = NegmGold, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = "$smartIntentLabel (${results.size} نتيجة)",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+
+        // Suggestions (including Egyptian smart discovery prompts)
         Spacer(modifier = Modifier.height(8.dp))
+        val smartSuggestions = remember {
+            listOf(
+                "فيلم عربي مصري",
+                "فيلم اكشن",
+                "مسلسل رعب",
+                "كوميدي مصري",
+                "أفضل أفلام 2024",
+                "مسلسل كوري"
+            ) + CuratedCatalog.searchSuggestions
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(CuratedCatalog.searchSuggestions) { suggestion ->
+            items(smartSuggestions.distinct()) { suggestion ->
                 FilterChip(
                     selected = filter.query == suggestion,
                     onClick = { onFilterChange(filter.copy(query = suggestion)) },

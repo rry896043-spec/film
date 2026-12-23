@@ -24,8 +24,10 @@ import com.example.data.model.OfflineDownload
 import com.example.data.model.PlaybackOptions
 import com.example.data.model.SearchFilter
 import com.example.data.model.StreamingServer
+import com.example.data.model.MediaVideo
 import com.example.data.model.UserProfile
 import com.example.data.model.VipRequest
+import com.example.data.repository.EgyptianSmartSearch
 import com.example.data.repository.HomeFeed
 import com.example.data.repository.MediaRepository
 import kotlinx.coroutines.Job
@@ -49,6 +51,7 @@ data class PlayerSession(
     val episode: Int = 1,
     val server: StreamingServer = StreamingServer.VIDSRC,
     val localFilePath: String? = null,
+    val videos: List<MediaVideo> = emptyList(),
     val openedAtMillis: Long = System.currentTimeMillis()
 )
 
@@ -74,6 +77,7 @@ data class MainUiState(
     val persisted: PersistedState = PersistedState(),
     val searchFilter: SearchFilter = SearchFilter(),
     val searchResults: List<MediaItem> = CuratedCatalog.items,
+    val smartIntentLabel: String? = null,
     val isSearching: Boolean = false,
     val activeDetails: MediaDetailsState? = null,
     val activeActor: ActorProfile? = null,
@@ -98,6 +102,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var lastLoadedKey: String? = null
 
     init {
+        EgyptianSmartSearch.init(application)
         val firebaseAvailable = SafeFirebaseManager.isFirebaseAvailable(application)
         val webClientIdAvailable = SafeFirebaseManager.getWebClientId(application) != null
         _uiState.update {
@@ -135,10 +140,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-    }
-
-    fun dismissSplash() {
-        _uiState.update { it.copy(isSplashVisible = false) }
     }
 
     fun dismissSplash() {
@@ -240,17 +241,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isSearching = true) }
             if (filter.query.isNotBlank()) delay(220)
             val s = _uiState.value
+            val intent = if (filter.query.isNotBlank()) EgyptianSmartSearch.parse(filter.query) else null
             val basePool = allKnownItems()
             var results = repository.search(
                 query = filter.query,
                 localPool = basePool,
                 userApiKeyOverride = s.persisted.settings.tmdbApiKeyOverride,
-                language = s.persisted.settings.language
+                language = s.persisted.settings.language,
+                smartIntent = intent
             )
             filter.typeFilter?.let { t -> results = results.filter { it.mediaType == t } }
             filter.genreFilter?.let { g -> results = results.filter { it.genres.contains(g) } }
             filter.yearFilter?.let { y -> results = results.filter { it.year == y } }
-            _uiState.update { it.copy(searchResults = results, isSearching = false) }
+            _uiState.update {
+                it.copy(
+                    searchResults = results,
+                    smartIntentLabel = intent?.takeIf { it.isSmartFilter }?.summaryAr,
+                    isSearching = false
+                )
+            }
         }
     }
 
@@ -274,6 +283,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val s = _uiState.value.persisted.settings
             val (cast, director) = repository.loadCastAndDirector(media, s.tmdbApiKeyOverride, s.language)
+            val videos = repository.loadVideos(media, s.tmdbApiKeyOverride, s.language)
             val seasons = if (media.mediaType == MediaType.TV) {
                 repository.loadSeasons(media.id, s.tmdbApiKeyOverride, s.language)
             } else emptyList()
@@ -288,6 +298,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     activeDetails = cur.copy(
                         media = cur.media.copy(director = director ?: cur.media.director),
                         cast = cast,
+                        videos = videos,
                         seasons = seasons,
                         episodes = episodes,
                         selectedSeason = seasons.firstOrNull()?.seasonNumber ?: 1,
@@ -420,7 +431,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         episode: Int = 1,
         server: StreamingServer = StreamingServer.VIDSRC
     ) {
-        val session = PlayerSession(media = media, season = season, episode = episode, server = server)
+        val knownVideos = _uiState.value.activeDetails
+            ?.takeIf { it.media.id == media.id }
+            ?.videos
+            .orEmpty()
+        val session = PlayerSession(
+            media = media,
+            season = season,
+            episode = episode,
+            server = server,
+            videos = knownVideos
+        )
         _uiState.update { it.copy(activePlayer = session) }
         viewModelScope.launch {
             store.recordWatching(
@@ -432,6 +453,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     serverId = server.id
                 )
             )
+        }
+        if (knownVideos.isEmpty()) {
+            viewModelScope.launch {
+                val s = _uiState.value.persisted.settings
+                val loaded = repository.loadVideos(media, s.tmdbApiKeyOverride, s.language)
+                if (loaded.isNotEmpty()) {
+                    _uiState.update { state ->
+                        val cur = state.activePlayer ?: return@update state
+                        if (cur.media.id != media.id) return@update state
+                        state.copy(activePlayer = cur.copy(videos = loaded))
+                    }
+                }
+            }
         }
     }
 
@@ -587,19 +621,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    suspend fun exportBackupJson(): String = store.exportBackupJson()
-
-    fun importBackupJson(rawJson: String) {
+    fun toggleFollowPublisher() {
+        val next = !_uiState.value.persisted.isFollowingPublisher
         viewModelScope.launch {
-            store.importBackupJson(rawJson)
-                .onSuccess { summary ->
-                    showToast(
-                        "تم الاسترجاع: ${summary.watchlistCount} مفضلة • ${summary.historyCount} سجل"
-                    )
-                }
-                .onFailure { err ->
-                    showToast(err.message ?: "تعذّر قراءة ملف JSON — تأكد من صحة الملف")
-                }
+            store.setFollowingPublisher(next)
+            showToast(if (next) "تمت متابعة نجم فيلم الرسمي ✓" else "تم إلغاء متابعة نجم فيلم")
         }
     }
 

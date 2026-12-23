@@ -48,7 +48,8 @@ data class PersistedState(
     val userFeedback: String = "",
     val profile: UserProfile = UserProfile(),
     val settings: AppSettings = AppSettings(),
-    val offlineDownloads: List<OfflineDownload> = emptyList()
+    val offlineDownloads: List<OfflineDownload> = emptyList(),
+    val isFollowingPublisher: Boolean = false
 )
 
 class PreferencesStore(private val context: Context) {
@@ -89,8 +90,11 @@ class PreferencesStore(private val context: Context) {
         val SETTING_QUALITY = stringPreferencesKey("setting_quality")
         val SETTING_AUTOPLAY = booleanPreferencesKey("setting_autoplay")
         val SETTING_AD_GUARD = booleanPreferencesKey("setting_ad_guard")
+        val SETTING_SANDBOX = booleanPreferencesKey("setting_sandbox")
+        val SETTING_THEME_ACCENT = stringPreferencesKey("setting_theme_accent")
         val SETTING_TMDB_KEY = stringPreferencesKey("setting_tmdb_key")
         val SETTING_SITE_URL = stringPreferencesKey("setting_site_url")
+        val PROFILE_FOLLOWING_NEGM = booleanPreferencesKey("profile_following_negm")
     }
 
     val stateFlow: Flow<PersistedState> = context.negmDataStore.data.map { prefs ->
@@ -130,10 +134,13 @@ class PreferencesStore(private val context: Context) {
                 videoQuality = prefs[Keys.SETTING_QUALITY] ?: "Auto (HD)",
                 autoplayNext = prefs[Keys.SETTING_AUTOPLAY] ?: true,
                 adGuardEnabled = prefs[Keys.SETTING_AD_GUARD] ?: true,
+                sandboxEnabled = prefs[Keys.SETTING_SANDBOX] ?: true,
+                themeAccent = prefs[Keys.SETTING_THEME_ACCENT] ?: "ruby",
                 tmdbApiKeyOverride = prefs[Keys.SETTING_TMDB_KEY] ?: "",
                 websiteBaseUrl = prefs[Keys.SETTING_SITE_URL] ?: ""
             ),
-            offlineDownloads = decodeOfflineDownloads(prefs[Keys.OFFLINE_DOWNLOADS_JSON])
+            offlineDownloads = decodeOfflineDownloads(prefs[Keys.OFFLINE_DOWNLOADS_JSON]),
+            isFollowingPublisher = prefs[Keys.PROFILE_FOLLOWING_NEGM] ?: false
         )
     }
 
@@ -171,58 +178,6 @@ class PreferencesStore(private val context: Context) {
         context.negmDataStore.edit { prefs ->
             prefs[Keys.WATCHLIST_JSON] = "[]"
         }
-    }
-
-    suspend fun exportBackupJson(): String {
-        val prefs = context.negmDataStore.data.first()
-        val root = JSONObject().apply {
-            put("app", "NEGM_MOVIES_VIP")
-            put("version", 1)
-            put("exportedAt", System.currentTimeMillis())
-            put("watchlist", JSONArray(prefs[Keys.WATCHLIST_JSON] ?: "[]"))
-            put("watchHistory", JSONArray(prefs[Keys.HISTORY_JSON] ?: "[]"))
-            put("continueWatching", JSONArray(prefs[Keys.CONTINUE_JSON] ?: "[]"))
-        }
-        return root.toString(2)
-    }
-
-    suspend fun importBackupJson(rawJson: String): Result<BackupImportSummary> = runCatching {
-        val root = JSONObject(rawJson.trim())
-        val importedWatchlist = root.optJSONArray("watchlist")?.let { decodeMediaList(it.toString()) } ?: emptyList()
-        val importedHistory = root.optJSONArray("watchHistory")?.let { decodeMediaList(it.toString()) } ?: emptyList()
-        val importedContinueRaw = root.optJSONArray("continueWatching")?.let { arr ->
-            // Support both Android format ({ media, season, episode, ... }) and Web flat media objects
-            val parsedAndroid = decodeContinueList(arr.toString())
-            if (parsedAndroid.isNotEmpty() || arr.length() == 0) parsedAndroid
-            else decodeMediaList(arr.toString()).map { media ->
-                ContinueWatchingItem(media = media, season = 1, episode = 1, progress = 0.25f)
-            }
-        } ?: emptyList()
-
-        if (importedWatchlist.isEmpty() && importedHistory.isEmpty() && importedContinueRaw.isEmpty()) {
-            error("الملف لا يحتوي على بيانات صالحة للسجل أو المفضلات.")
-        }
-
-        context.negmDataStore.edit { prefs ->
-            val mergedWatchlist = (importedWatchlist + decodeMediaList(prefs[Keys.WATCHLIST_JSON]))
-                .distinctBy { "${it.mediaType.apiValue}-${it.id}" }
-            val mergedHistory = (importedHistory + decodeMediaList(prefs[Keys.HISTORY_JSON]))
-                .distinctBy { "${it.mediaType.apiValue}-${it.id}" }
-                .take(100)
-            val mergedContinue = (importedContinueRaw + decodeContinueList(prefs[Keys.CONTINUE_JSON]))
-                .distinctBy { "${it.media.mediaType.apiValue}-${it.media.id}" }
-                .take(40)
-
-            prefs[Keys.WATCHLIST_JSON] = encodeMediaList(mergedWatchlist)
-            prefs[Keys.HISTORY_JSON] = encodeMediaList(mergedHistory)
-            prefs[Keys.CONTINUE_JSON] = encodeContinueList(mergedContinue)
-        }
-
-        BackupImportSummary(
-            watchlistCount = importedWatchlist.size,
-            historyCount = importedHistory.size,
-            continueCount = importedContinueRaw.size
-        )
     }
 
     suspend fun exportBackupJson(): String {
@@ -382,8 +337,16 @@ class PreferencesStore(private val context: Context) {
             prefs[Keys.SETTING_QUALITY] = settings.videoQuality
             prefs[Keys.SETTING_AUTOPLAY] = settings.autoplayNext
             prefs[Keys.SETTING_AD_GUARD] = settings.adGuardEnabled
+            prefs[Keys.SETTING_SANDBOX] = settings.sandboxEnabled
+            prefs[Keys.SETTING_THEME_ACCENT] = settings.themeAccent
             prefs[Keys.SETTING_TMDB_KEY] = settings.tmdbApiKeyOverride
             prefs[Keys.SETTING_SITE_URL] = settings.websiteBaseUrl
+        }
+    }
+
+    suspend fun setFollowingPublisher(following: Boolean) {
+        context.negmDataStore.edit { prefs ->
+            prefs[Keys.PROFILE_FOLLOWING_NEGM] = following
         }
     }
 

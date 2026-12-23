@@ -1,5 +1,5 @@
-const CACHE = "negm-movies-v4";
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./assets/vn-logo.png", "./assets/hero-backdrop.jpg"];
+const CACHE = "negm-movies-v5";
+const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./search-intents.json", "./manifest.json", "./assets/vn-logo.png", "./assets/hero-backdrop.jpg"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();

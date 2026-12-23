@@ -26,7 +26,25 @@ data class TmdbMediaDto(
     @Json(name = "first_air_date") val firstAirDate: String? = null,
     @Json(name = "media_type") val mediaType: String? = null,
     @Json(name = "popularity") val popularity: Double? = null,
-    @Json(name = "original_language") val originalLanguage: String? = null
+    @Json(name = "original_language") val originalLanguage: String? = null,
+    @Json(name = "genre_ids") val genreIds: List<Int> = emptyList(),
+    @Json(name = "origin_country") val originCountry: List<String> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbVideosResponse(
+    @Json(name = "id") val id: Int = 0,
+    @Json(name = "results") val results: List<TmdbVideoDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbVideoDto(
+    @Json(name = "id") val id: String = "",
+    @Json(name = "key") val key: String = "",
+    @Json(name = "name") val name: String = "",
+    @Json(name = "site") val site: String = "",
+    @Json(name = "type") val type: String = "",
+    @Json(name = "official") val official: Boolean = false
 )
 
 @JsonClass(generateAdapter = true)

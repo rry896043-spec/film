@@ -17,49 +17,49 @@ enum class StreamingServer(
 ) {
     VIDSRC(
         id = "vidsrc",
-        labelAr = "سيرفر 1",
-        labelEn = "VidSrc",
-        subtitleAr = "VidSrc • أساسي",
+        labelAr = "نجم موفيز 1",
+        labelEn = "NEGM MOVIES 1",
+        subtitleAr = "VIP • أساسي فائق",
         qualityTag = "1080p",
         allowedHosts = setOf("vidsrc.me", "vidsrc.xyz", "vidsrc.in", "vidsrc.pm", "vidsrc.net", "cloudnestra.com")
     ),
     VIDSRC_TO(
         id = "vidsrc_me",
-        labelAr = "سيرفر 2",
-        labelEn = "VidSrc.to",
-        subtitleAr = "VidSrc.to • سريع",
+        labelAr = "نجم موفيز 2",
+        labelEn = "NEGM MOVIES 2",
+        subtitleAr = "Ultra • سريع جداً",
         qualityTag = "1080p",
         allowedHosts = setOf("vidsrc.to", "vidsrc.cc", "vidplay.online", "megacloud.tv", "vidplay.site")
     ),
     SUPEREMBED(
         id = "superembed",
-        labelAr = "سيرفر 3",
-        labelEn = "MultiEmbed",
-        subtitleAr = "MultiEmbed • متعدد",
+        labelAr = "نجم موفيز 3",
+        labelEn = "NEGM MOVIES 3",
+        subtitleAr = "Fast • متعدد المصادر",
         qualityTag = "HD",
         allowedHosts = setOf("multiembed.mov", "streamingnow.mov", "superembed.stream")
     ),
     VIDLINK(
         id = "vidlink",
-        labelAr = "سيرفر 4",
-        labelEn = "VidLink",
-        subtitleAr = "VidLink • حديث وسريع",
-        qualityTag = "4K/HD",
+        labelAr = "نجم موفيز 4",
+        labelEn = "NEGM MOVIES 4",
+        subtitleAr = "Pro • أحدث سيرفر",
+        qualityTag = "4K",
         allowedHosts = setOf("vidlink.pro", "videostr.net")
     ),
     AUTOEMBED(
         id = "autoembed",
-        labelAr = "سيرفر 5",
-        labelEn = "AutoEmbed",
-        subtitleAr = "AutoEmbed • احتياطي",
+        labelAr = "نجم موفيز 5",
+        labelEn = "NEGM MOVIES 5",
+        subtitleAr = "Plus • ثبات عالي",
         qualityTag = "1080p",
         allowedHosts = setOf("autoembed.co", "player.autoembed.cc", "autoembed.cc")
     ),
     TWOEMBED(
         id = "twoembed",
-        labelAr = "سيرفر 6",
-        labelEn = "2Embed",
-        subtitleAr = "2Embed • مفتوح",
+        labelAr = "نجم موفيز 6",
+        labelEn = "NEGM MOVIES 6",
+        subtitleAr = "Backup • احتياطي",
         qualityTag = "HD",
         allowedHosts = setOf("2embed.cc", "www.2embed.cc", "2embed.skin")
     );
@@ -309,11 +309,40 @@ data class OfflineDownload(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+data class MediaVideo(
+    val id: String,
+    val key: String,
+    val name: String,
+    val site: String = "YouTube",
+    val type: String = "Trailer",
+    val official: Boolean = false
+) {
+    val labelAr: String
+        get() = when (type.lowercase(Locale.ROOT)) {
+            "trailer" -> "إعلان رسمي"
+            "teaser" -> "تشويقية"
+            "clip" -> "لقطة"
+            "featurette" -> "كواليس"
+            else -> "فيديو"
+        }
+
+    val thumbnailUrl: String
+        get() = "https://img.youtube.com/vi/$key/hqdefault.jpg"
+
+    val watchUrl: String
+        get() = "https://www.youtube.com/watch?v=$key"
+
+    val embedUrl: String
+        get() = "https://www.youtube-nocookie.com/embed/$key?autoplay=1&rel=0&modestbranding=1"
+}
+
 data class AppSettings(
     val language: String = "ar",
     val videoQuality: String = "Auto (HD)",
     val autoplayNext: Boolean = true,
     val adGuardEnabled: Boolean = true,
+    val sandboxEnabled: Boolean = true,
+    val themeAccent: String = "ruby",
     val tmdbApiKeyOverride: String = "",
     val websiteBaseUrl: String = ""
 )
@@ -321,6 +350,7 @@ data class AppSettings(
 data class MediaDetailsState(
     val media: MediaItem,
     val cast: List<CastMember> = emptyList(),
+    val videos: List<MediaVideo> = emptyList(),
     val seasons: List<SeasonInfo> = emptyList(),
     val episodes: List<EpisodeInfo> = emptyList(),
     val selectedSeason: Int = 1,

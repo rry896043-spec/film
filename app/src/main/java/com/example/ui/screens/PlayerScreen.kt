@@ -100,6 +100,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.data.model.DownloadStatus
 import com.example.data.model.MediaItem
 import com.example.data.model.MediaType
+import com.example.data.model.MediaVideo
 import com.example.data.model.OfflineDownload
 import com.example.data.model.PlaybackOptions
 import com.example.data.model.StreamingServer
@@ -107,6 +108,8 @@ import com.example.ui.PlayerSession
 import com.example.ui.components.AnimatedDownloadProgressRing
 import com.example.ui.components.OfflineDownloadDialog
 import com.example.ui.components.PlaybackOptionsDialog
+import com.example.ui.components.TrailerViewerDialog
+import com.example.ui.components.TrailersClipsStrip
 import com.example.ui.components.VerifiedPublisherCard
 import com.example.ui.theme.CinemaBlack
 import com.example.ui.theme.CinemaBorder
@@ -114,10 +117,13 @@ import com.example.ui.theme.CinemaCard
 import com.example.ui.theme.CinemaElevated
 import com.example.ui.theme.CinemaTextMuted
 import com.example.ui.theme.CinemaTextSecondary
+import com.example.ui.theme.LocalNegmAccent
 import com.example.ui.theme.NegmGold
 import com.example.ui.theme.NegmRed
 import com.example.ui.theme.NegmVermilion
 import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WarningAmber
 import java.io.File
 import java.util.Locale
 
@@ -199,12 +205,44 @@ private fun buildIframeBridgeHtml(embedUrl: String, title: String): String {
     """.trimIndent()
 }
 
+private val BRAVE_SANDBOX_SHIELD_JS = """
+  (function() {
+    try {
+      if (window.__negmSandboxActive) return;
+      window.__negmSandboxActive = true;
+      window.open = function() { return null; };
+      var adSelectors = [
+        '[id*="popunder"]', '[class*="popunder"]',
+        '[id*="ad-overlay"]', '[class*="ad-overlay"]',
+        '[id*="popup-ad"]', '[class*="popup-ad"]',
+        'a[target="_blank"][style*="fixed"]'
+      ];
+      var sweep = function() {
+        try {
+          adSelectors.forEach(function(sel) {
+            document.querySelectorAll(sel).forEach(function(el) {
+              if (!el.querySelector('video, iframe[src*="vidsrc"], iframe[src*="vidlink"], iframe[src*="multiembed"], iframe[src*="autoembed"], iframe[src*="2embed"]')) {
+                el.remove();
+              }
+            });
+          });
+        } catch (e) {}
+      };
+      sweep();
+      setInterval(sweep, 2200);
+    } catch (e) {}
+  })();
+""".trimIndent()
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PlayerScreen(
     session: PlayerSession,
     adGuardEnabled: Boolean,
+    sandboxEnabled: Boolean = true,
     catalogCount: Int = 40,
+    isFollowingPublisher: Boolean = false,
+    onToggleFollowPublisher: () -> Unit = {},
     isInPipMode: Boolean = false,
     playbackOptions: PlaybackOptions = PlaybackOptions(),
     existingDownload: OfflineDownload? = null,
@@ -217,6 +255,7 @@ fun PlayerScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val accent = LocalNegmAccent.current
 
     val localFileExists = remember(session.localFilePath) {
         val p = session.localFilePath
@@ -239,11 +278,12 @@ fun PlayerScreen(
     var showCastDialog by remember { mutableStateOf(false) }
     var showPlaybackOptions by remember { mutableStateOf(false) }
     var showDownloadDialog by remember { mutableStateOf(false) }
+    var activeVideo by remember { mutableStateOf<MediaVideo?>(null) }
     var detectedDirectUrl by remember(session.media.id, session.season, session.episode) {
         mutableStateOf(session.media.directVideoUrl)
     }
     var pendingExternalUrl by remember { mutableStateOf<String?>(null) }
-    var redirectCount by remember { mutableIntStateOf(0) }
+    var blockedAdsCount by remember(session.server, session.media.id) { mutableIntStateOf(0) }
     var customView by remember { mutableStateOf<View?>(null) }
     var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
 
@@ -285,6 +325,7 @@ fun PlayerScreen(
                 isFullscreen = false
                 activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
+            activeVideo != null -> activeVideo = null
             showCastDialog -> showCastDialog = false
             showDownloadDialog -> showDownloadDialog = false
             showPlaybackOptions -> showPlaybackOptions = false
@@ -481,6 +522,9 @@ fun PlayerScreen(
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     isLoading = false
+                                    if (sandboxEnabled) {
+                                        view?.evaluateJavascript(BRAVE_SANDBOX_SHIELD_JS, null)
+                                    }
                                 }
 
                                 override fun onLoadResource(view: WebView?, url: String?) {
@@ -539,18 +583,37 @@ fun PlayerScreen(
                                         host == it || host.endsWith(".$it")
                                     } || TRUSTED_PLAYER_HOSTS.any { host.contains(it) }
 
-                                    if (!isTrusted && adGuardEnabled) {
-                                        redirectCount++
-                                        if (redirectCount <= 2) {
+                                    if (!isTrusted) {
+                                        if (sandboxEnabled) {
+                                            blockedAdsCount++
+                                            return true
+                                        } else {
                                             pendingExternalUrl = target.toString()
+                                            return true
                                         }
-                                        return true
                                     }
                                     return false
                                 }
                             }
 
                             webChromeClient = object : WebChromeClient() {
+                                override fun onCreateWindow(
+                                    view: WebView?,
+                                    isDialog: Boolean,
+                                    isUserGesture: Boolean,
+                                    resultMsg: android.os.Message?
+                                ): Boolean {
+                                    if (sandboxEnabled) {
+                                        blockedAdsCount++
+                                        return false
+                                    }
+                                    val hitUrl = view?.hitTestResult?.extra
+                                    if (!hitUrl.isNullOrBlank() && (hitUrl.startsWith("http://") || hitUrl.startsWith("https://"))) {
+                                        pendingExternalUrl = hitUrl
+                                    }
+                                    return false
+                                }
+
                                 override fun onPermissionRequest(request: PermissionRequest?) {
                                     val allowed = request?.resources
                                         ?.filter { it == PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID }
@@ -907,20 +970,66 @@ fun PlayerScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    // Brave-style Sandbox live status pill
+                    Surface(
+                        color = if (sandboxEnabled) Color(0xFF0E2618) else Color(0xFF2B1F0A),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                1.dp,
+                                if (sandboxEnabled) SuccessGreen.copy(alpha = 0.5f) else WarningAmber.copy(alpha = 0.5f),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .testTag("player_sandbox_badge")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = null,
+                                tint = if (sandboxEnabled) SuccessGreen else WarningAmber,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (sandboxEnabled) {
+                                    "Sandbox مفعّل (وضع Brave) • حظر $blockedAdsCount إعلان/نافذة"
+                                } else {
+                                    "Sandbox متوقف • سيظهر تحذير قبل فتح أي رابط خارجي"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Trailers / Official Clips strip right above servers
+                    if (session.videos.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        TrailersClipsStrip(
+                            videos = session.videos,
+                            onSelectVideo = { activeVideo = it }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "السيرفرات المتاحة (${StreamingServer.entries.size})",
+                            text = "سيرفرات نجم موفيز (${StreamingServer.entries.size})",
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "مفتوحة المصدر ومجانية",
+                            text = "VIP • سريعة ومجانية",
                             style = MaterialTheme.typography.labelSmall,
                             color = NegmGold
                         )
@@ -930,13 +1039,13 @@ fun PlayerScreen(
                         items(StreamingServer.entries) { server ->
                             val isSelected = session.server == server
                             Surface(
-                                color = if (isSelected) NegmRed.copy(alpha = 0.18f) else CinemaCard,
+                                color = if (isSelected) accent.primary.copy(alpha = 0.22f) else CinemaCard,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
-                                    .width(142.dp)
+                                    .width(152.dp)
                                     .border(
-                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) NegmVermilion else CinemaBorder,
+                                        width = if (isSelected) 1.6.dp else 1.dp,
+                                        color = if (isSelected) accent.vermilion else CinemaBorder,
                                         shape = RoundedCornerShape(14.dp)
                                     )
                                     .clickable { onSwitchServer(server) }
@@ -956,29 +1065,30 @@ fun PlayerScreen(
                                                 modifier = Modifier
                                                     .size(8.dp)
                                                     .clip(CircleShape)
-                                                    .background(if (isSelected) Color(0xFF4CAF50) else CinemaTextMuted)
+                                                    .background(if (isSelected) SuccessGreen else CinemaTextMuted)
                                             )
                                             Text(
                                                 text = server.labelAr,
-                                                style = MaterialTheme.typography.labelLarge,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = Color.White,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
                                             )
                                         }
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(4.dp))
-                                                .background(if (isSelected) NegmGold else CinemaElevated)
+                                                .background(if (isSelected) accent.primary else CinemaElevated)
                                                 .padding(horizontal = 5.dp, vertical = 1.dp)
                                         ) {
                                             Text(
                                                 text = server.qualityTag,
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 9.sp,
+                                                    fontSize = 8.sp,
                                                     fontFamily = OutfitFontFamily,
                                                     fontWeight = FontWeight.Bold
                                                 ),
-                                                color = if (isSelected) Color.Black else NegmGold
+                                                color = if (isSelected) accent.onPrimary else NegmGold
                                             )
                                         }
                                     }
@@ -1014,7 +1124,11 @@ fun PlayerScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Official Verified NEGM FILM Publisher Card below servers
-                    VerifiedPublisherCard(catalogCount = catalogCount)
+                    VerifiedPublisherCard(
+                        catalogCount = catalogCount,
+                        isFollowing = isFollowingPublisher,
+                        onToggleFollow = onToggleFollowPublisher
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
@@ -1100,15 +1214,15 @@ fun PlayerScreen(
                         Icon(
                             Icons.Rounded.Shield,
                             contentDescription = null,
-                            tint = NegmGold,
+                            tint = if (sandboxEnabled) SuccessGreen else WarningAmber,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = if (adGuardEnabled) {
-                                "حماية التحويلات الخارجية مفعلة — تسمح بإطارات الفيديو وتمنع النوافذ الإعلانية المنبثقة."
+                            text = if (sandboxEnabled) {
+                                "Sandbox (وضع Brave) مفعّل — يحظر الإعلانات والنوافذ المنبثقة والتحويلات تلقائياً."
                             } else {
-                                "تم إيقاف تنبيه التحويلات الخارجية من الإعدادات."
+                                "Sandbox متوقف — يظهر تحذير «هل تريد الانتقال إلى الرابط الخارجي؟» قبل مغادرة المشغّل."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = CinemaTextSecondary
@@ -1135,26 +1249,46 @@ fun PlayerScreen(
         }
     }
 
-    // Safe Branded Transition Dialog for external redirects
+    // External redirect confirmation dialog (shown when Sandbox is OFF)
     pendingExternalUrl?.let { externalUrl ->
+        val hostLabel = remember(externalUrl) {
+            runCatching { Uri.parse(externalUrl).host }.getOrNull().orEmpty().ifBlank { externalUrl.take(48) }
+        }
         Dialog(onDismissRequest = { pendingExternalUrl = null }) {
             Surface(
                 color = CinemaCard,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, NegmGold.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                    .border(1.dp, WarningAmber.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                    .testTag("external_redirect_dialog")
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = NegmGold, modifier = Modifier.size(36.dp))
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("تحويل خارجي", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text("هل تريد الانتقال إلى الرابط الخارجي؟", style = MaterialTheme.typography.titleMedium, color = Color.White, textAlign = TextAlign.Center)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        color = CinemaBlack,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = hostLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NegmGold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "طلب المشغل فتح رابط خارجي خارج السيرفر. يمكنك المتابعة إليه في المتصفح أو إغلاق الإشعار والعودة للمشاهدة.",
+                        text = "حاول المشغّل تحويلك إلى موقع آخر خارج السيرفر. يمكنك البقاء هنا أو المتابعة إلى الموقع.",
                         style = MaterialTheme.typography.bodySmall,
                         color = CinemaTextSecondary,
                         textAlign = TextAlign.Center
@@ -1169,8 +1303,9 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
+                                .testTag("external_redirect_no")
                         ) {
-                            Text("العودة للمشاهدة", color = Color.White)
+                            Text("لا", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = {
@@ -1179,12 +1314,13 @@ fun PlayerScreen(
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl)))
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = NegmRed),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent.primary, contentColor = accent.onPrimary),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
+                                .testTag("external_redirect_yes")
                         ) {
-                            Text("فتح الرابط")
+                            Text("نعم", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1297,6 +1433,13 @@ fun PlayerScreen(
             onPlayOffline = onPlayOfflineDownload,
             onDeleteDownload = onDeleteOfflineDownload,
             onDismiss = { showDownloadDialog = false }
+        )
+    }
+
+    activeVideo?.let { video ->
+        TrailerViewerDialog(
+            video = video,
+            onDismiss = { activeVideo = null }
         )
     }
 }

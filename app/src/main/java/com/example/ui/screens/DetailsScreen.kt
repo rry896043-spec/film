@@ -73,6 +73,7 @@ import com.example.data.model.DownloadStatus
 import com.example.data.model.MediaDetailsState
 import com.example.data.model.MediaItem
 import com.example.data.model.MediaType
+import com.example.data.model.MediaVideo
 import com.example.data.model.OfflineDownload
 import com.example.data.model.PlaybackOptions
 import com.example.data.model.StreamingServer
@@ -85,14 +86,20 @@ import com.example.ui.components.MediaPosterVisual
 import com.example.ui.components.MoviePosterCard
 import com.example.ui.components.OfflineDownloadDialog
 import com.example.ui.components.PlaybackOptionsDialog
+import com.example.ui.components.TrailerViewerDialog
+import com.example.ui.components.TrailersClipsStrip
 import com.example.ui.theme.CinemaBlack
 import com.example.ui.theme.CinemaBorder
 import com.example.ui.theme.CinemaCard
 import com.example.ui.theme.CinemaElevated
 import com.example.ui.theme.CinemaTextMuted
 import com.example.ui.theme.CinemaTextSecondary
+import com.example.ui.theme.LocalNegmAccent
 import com.example.ui.theme.NegmGold
 import com.example.ui.theme.NegmRed
+import com.example.ui.theme.SuccessGreen
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.OutfitFontFamily
 import java.util.Locale
 
 @Composable
@@ -120,9 +127,12 @@ fun DetailsScreen(
 ) {
     var showPlaybackOptions by remember { mutableStateOf(false) }
     var showDownloadDialog by remember { mutableStateOf(false) }
+    var activeVideo by remember { mutableStateOf<MediaVideo?>(null) }
+    val accent = LocalNegmAccent.current
 
     BackHandler {
         when {
+            activeVideo != null -> activeVideo = null
             showDownloadDialog -> showDownloadDialog = false
             showPlaybackOptions -> showPlaybackOptions = false
             activeActor != null -> onCloseActor()
@@ -291,30 +301,107 @@ fun DetailsScreen(
                 }
             }
 
+            // Trailers / Official Clips strip above servers
+            if (details.videos.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    TrailersClipsStrip(
+                        videos = details.videos,
+                        onSelectVideo = { activeVideo = it }
+                    )
+                }
+            }
+
             // Server selector + Action Buttons
             item {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "اختر سيرفر المشاهدة",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = CinemaTextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "سيرفرات نجم موفيز (${StreamingServer.entries.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "VIP • سريعة ومجانية",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NegmGold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(StreamingServer.entries) { server ->
-                            FilterChip(
-                                selected = selectedServer == server,
+                            val isSelected = selectedServer == server
+                            Surface(
+                                color = if (isSelected) accent.primary.copy(alpha = 0.20f) else CinemaCard,
+                                shape = RoundedCornerShape(14.dp),
                                 onClick = { selectedServer = server },
-                                label = { Text(server.labelAr) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = NegmRed,
-                                    selectedLabelColor = Color.White
-                                ),
-                                modifier = Modifier.testTag("details_server_${server.id}")
-                            )
+                                modifier = Modifier
+                                    .width(152.dp)
+                                    .border(
+                                        width = if (isSelected) 1.6.dp else 1.dp,
+                                        color = if (isSelected) accent.vermilion else CinemaBorder,
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .testTag("details_server_${server.id}")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(if (isSelected) SuccessGreen else CinemaTextMuted)
+                                            )
+                                            Text(
+                                                text = server.labelAr,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = Color.White,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(if (isSelected) accent.primary else CinemaElevated)
+                                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        ) {
+                                            Text(
+                                                text = server.qualityTag,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 8.sp,
+                                                    fontFamily = OutfitFontFamily,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = if (isSelected) accent.onPrimary else NegmGold
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = server.subtitleAr,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        color = if (isSelected) Color.White.copy(alpha = 0.9f) else CinemaTextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -699,6 +786,14 @@ fun DetailsScreen(
                 actor = activeActor,
                 onDismiss = onCloseActor,
                 onCreditClick = onRelatedClick
+            )
+        }
+
+        // Inline Trailer / Clip Viewer Modal
+        activeVideo?.let { video ->
+            TrailerViewerDialog(
+                video = video,
+                onDismiss = { activeVideo = null }
             )
         }
     }

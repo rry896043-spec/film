@@ -33,6 +33,9 @@ interface TmdbApiService {
         @Query("sort_by") sortBy: String = "popularity.desc",
         @Query("with_original_language") originalLanguage: String? = null,
         @Query("with_origin_country") originCountry: String? = null,
+        @Query("with_genres") genres: String? = null,
+        @Query("primary_release_year") year: String? = null,
+        @Query("vote_count.gte") minVotes: Int? = null,
         @Query("page") page: Int = 1
     ): TmdbPageResponse
 
@@ -42,6 +45,10 @@ interface TmdbApiService {
         @Query("language") language: String = "ar-SA",
         @Query("sort_by") sortBy: String = "popularity.desc",
         @Query("with_original_language") originalLanguage: String? = null,
+        @Query("with_origin_country") originCountry: String? = null,
+        @Query("with_genres") genres: String? = null,
+        @Query("first_air_date_year") year: String? = null,
+        @Query("vote_count.gte") minVotes: Int? = null,
         @Query("page") page: Int = 1
     ): TmdbPageResponse
 
@@ -52,6 +59,14 @@ interface TmdbApiService {
         @Query("language") language: String = "ar-SA",
         @Query("page") page: Int = 1
     ): TmdbPageResponse
+
+    @GET("{type}/{id}/videos")
+    suspend fun getVideos(
+        @Path("type") type: String,
+        @Path("id") id: Int,
+        @Query("api_key") apiKey: String,
+        @Query("language") language: String = "ar-SA"
+    ): TmdbVideosResponse
 
     @GET("movie/{id}")
     suspend fun getMovieDetails(

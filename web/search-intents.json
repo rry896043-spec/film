@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "description": "قاعدة معرفة البحث الذكي باللهجة المصرية والعربية والإنجليزية لـ NEGM MOVIES VIP",
+  "typeKeywords": {
+    "movie": ["فيلم", "فلم", "افلام", "أفلام", "movie", "movies", "film", "films", "سينما"],
+    "tv": ["مسلسل", "مسلسلات", "سلسله", "سلسلة", "حلقات", "موسم", "رمضان", "series", "show", "tv", "drama series"]
+  },
+  "regionMappings": [
+    {
+      "id": "eg",
+      "labelAr": "مصري",
+      "originCountry": "EG",
+      "originalLanguage": "ar",
+      "localKeywords": ["مصر", "مصري", "مصريه", "مصرية", "القاهره", "قاهري"],
+      "keywords": ["مصري", "مصريه", "مصرية", "مصر", "مصرين", "مصريين", "المصري", "المصرية", "القاهرة", "القاهره", "صعيدي", "egypt", "egyptian"]
+    },
+    {
+      "id": "ar",
+      "labelAr": "عربي",
+      "originCountry": null,
+      "originalLanguage": "ar",
+      "localKeywords": ["عربي", "عربيه", "عربية", "مصر", "سوري", "خليجي", "لبناني", "مغربي"],
+      "keywords": ["عربي", "عربيه", "عربية", "العربي", "العربية", "سوري", "سورية", "خليجي", "سعودي", "لبناني", "اماراتي", "كويتي", "مغربي", "تونسي", "اردني", "arabic", "arab"]
+    },
+    {
+      "id": "en",
+      "labelAr": "أجنبي",
+      "originCountry": null,
+      "originalLanguage": "en",
+      "localKeywords": ["امريكا", "أمريكا", "بريطاني", "اجنبي", "أجنبي", "هوليود"],
+      "keywords": ["اجنبي", "أجنبي", "اجنبيه", "امريكي", "أمريكي", "امريكيه", "هوليود", "انجليزي", "إنجليزي", "بريطاني", "hollywood", "american", "english", "foreign"]
+    },
+    {
+      "id": "ko",
+      "labelAr": "كوري",
+      "originCountry": "KR",
+      "originalLanguage": "ko",
+      "localKeywords": ["كوري", "كوريا", "كيدراما"],
+      "keywords": ["كوري", "كوريه", "كورية", "كوريا", "كيدراما", "korean", "korea", "kdrama"]
+    },
+    {
+      "id": "tr",
+      "labelAr": "تركي",
+      "originCountry": "TR",
+      "originalLanguage": "tr",
+      "localKeywords": ["تركي", "تركيا"],
+      "keywords": ["تركي", "تركيه", "تركية", "تركيا", "turkish", "turkey"]
+    },
+    {
+      "id": "hi",
+      "labelAr": "هندي",
+      "originCountry": "IN",
+      "originalLanguage": "hi",
+      "localKeywords": ["هندي", "بوليود"],
+      "keywords": ["هندي", "هنديه", "هندية", "الهند", "بوليود", "indian", "hindi", "bollywood"]
+    },
+    {
+      "id": "ja",
+      "labelAr": "ياباني",
+      "originCountry": "JP",
+      "originalLanguage": "ja",
+      "localKeywords": ["ياباني", "اليابان", "انمي", "أنمي"],
+      "keywords": ["ياباني", "يابانيه", "يابانية", "اليابان", "japanese", "japan"]
+    },
+    {
+      "id": "fr",
+      "labelAr": "فرنسي",
+      "originCountry": "FR",
+      "originalLanguage": "fr",
+      "localKeywords": ["فرنسي", "فرنسا"],
+      "keywords": ["فرنسي", "فرنسيه", "فرنسية", "french", "france"]
+    },
+    {
+      "id": "es",
+      "labelAr": "إسباني",
+      "originCountry": "ES",
+      "originalLanguage": "es",
+      "localKeywords": ["اسباني", "إسباني", "اسبانيا"],
+      "keywords": ["اسباني", "إسباني", "اسبانيه", "اسبانيا", "spanish", "spain"]
+    }
+  ],
+  "genreMappings": [
+    {
+      "id": "action",
+      "labelAr": "أكشن",
+      "movieGenreId": 28,
+      "tvGenreId": 10759,
+      "keywords": ["اكشن", "أكشن", "أكشين", "ضرب", "قتال", "خناقات", "مطاردات", "حرب", "عنف", "نار", "سفاح", "action", "fight", "fighting"]
+    },
+    {
+      "id": "horror",
+      "labelAr": "رعب",
+      "movieGenreId": 27,
+      "tvGenreId": 9648,
+      "keywords": ["رعب", "مرعب", "مخيف", "جن", "عفاريت", "اشباح", "أشباح", "زومبي", "مسكون", "خوف", "كوابيس", "horror", "scary", "ghost", "zombie"]
+    },
+    {
+      "id": "comedy",
+      "labelAr": "كوميدي",
+      "movieGenreId": 35,
+      "tvGenreId": 35,
+      "keywords": ["كوميدي", "كوميديا", "ضحك", "يضحك", "مضحك", "هزار", "فكاهي", "خفيف", "كوميديه", "comedy", "funny", "laugh"]
+    },
+    {
+      "id": "drama",
+      "labelAr": "دراما",
+      "movieGenreId": 18,
+      "tvGenreId": 18,
+      "keywords": ["دراما", "درامي", "مؤثر", "حزين", "اجتماعي", "عياط", "قصه واقعيه", "واقعي", "drama", "emotional", "sad"]
+    },
+    {
+      "id": "romance",
+      "labelAr": "رومانسي",
+      "movieGenreId": 10749,
+      "tvGenreId": 10749,
+      "keywords": ["رومانسي", "رومانسيه", "حب", "غرام", "عاطفي", "كابلز", "romance", "romantic", "love"]
+    },
+    {
+      "id": "scifi",
+      "labelAr": "خيال علمي",
+      "movieGenreId": 878,
+      "tvGenreId": 10765,
+      "keywords": ["خيال علمي", "خيال", "فضاء", "مستقبل", "روبوت", "سفر عبر الزمن", "كواكب", "مخلوقات فضائيه", "scifi", "sci-fi", "space", "future"]
+    },
+    {
+      "id": "crime",
+      "labelAr": "جريمة",
+      "movieGenreId": 80,
+      "tvGenreId": 80,
+      "keywords": ["جريمه", "جريمة", "مافيا", "عصابات", "سرقه", "سرقة", "تحقيق", "بوليسي", "مخدرات", "مخابرات", "جاسوسيه", "crime", "mafia", "heist", "detective"]
+    },
+    {
+      "id": "thriller",
+      "labelAr": "إثارة",
+      "movieGenreId": 53,
+      "tvGenreId": 9648,
+      "keywords": ["اثاره", "إثارة", "تشويق", "مثير", "مشدود", "نفسى", "نفسي", "توتر", "thriller", "suspense", "intense"]
+    },
+    {
+      "id": "mystery",
+      "labelAr": "غموض",
+      "movieGenreId": 9648,
+      "tvGenreId": 9648,
+      "keywords": ["غموض", "غامض", "الغاز", "ألغاز", "لغز", "اسرار", "أسرار", "mystery", "puzzle"]
+    },
+    {
+      "id": "history",
+      "labelAr": "تاريخي",
+      "movieGenreId": 36,
+      "tvGenreId": 36,
+      "keywords": ["تاريخي", "تاريخ", "فراعنه", "فراعنة", "ملحمه", "ملحمة", "قديم", "ثوره", "history", "historical", "epic"]
+    },
+    {
+      "id": "animation",
+      "labelAr": "أنمي",
+      "movieGenreId": 16,
+      "tvGenreId": 16,
+      "keywords": ["انمي", "أنمي", "كرتون", "انيميشن", "أنيميشن", "رسوم متحركه", "اطفال", "أطفال", "anime", "cartoon", "animation"]
+    },
+    {
+      "id": "adventure",
+      "labelAr": "مغامرة",
+      "movieGenreId": 12,
+      "tvGenreId": 10759,
+      "keywords": ["مغامره", "مغامرة", "مغامرات", "رحله", "استكشاف", "كنز", "adventure", "quest"]
+    },
+    {
+      "id": "family",
+      "labelAr": "عائلي",
+      "movieGenreId": 10751,
+      "tvGenreId": 10751,
+      "keywords": ["عائلي", "عائله", "أسرة", "اسره", "مناسب للعائله", "سهره عائليه", "family", "kids"]
+    }
+  ],
+  "sortMappings": {
+    "topRated": ["افضل", "أفضل", "احسن", "أحسن", "اقوي", "أقوى", "اسطوري", "أسطوري", "حلو", "جامد", "تحفه", "تحفة", "تقييم عالي", "ممتاز", "best", "top", "rated", "greatest"],
+    "newest": ["جديد", "جديدة", "جديده", "احدث", "أحدث", "اخير", "أخير", "السنه دي", "السنة دي", "latest", "new", "recent"]
+  },
+  "fillerWords": [
+    "ابحث", "ابحثلي", "دور", "دورلي", "هات", "هاتلي", "عايز", "عاوزه", "اريد", "أريد",
+    "شوف", "شوفلي", "اقترح", "رشح", "رشحلي", "ترشيح", "لي", "ليا", "عن", "من", "في",
+    "علي", "على", "يا", "لو", "سمحت", "بسرعه", "ممكن", "نجم", "موفيز", "موقع", "تطبيق",
+    "مشاهده", "مشاهدة", "شاهد", "اونلاين", "مترجم", "مدبلج", "كامل", "تحميل", "بجوده",
+    "search", "find", "me", "a", "an", "the", "for", "best", "good", "watch", "online"
+  ]
+}

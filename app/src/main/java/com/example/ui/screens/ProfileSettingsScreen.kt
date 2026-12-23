@@ -2,8 +2,6 @@ package com.example.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,8 +34,10 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OfflinePin
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -94,14 +94,17 @@ import com.example.data.model.UserProfile
 import com.example.ui.components.AnimatedDownloadProgressRing
 import com.example.ui.components.MoviePosterCard
 import com.example.ui.components.VerifiedPublisherCard
+import com.example.ui.theme.AppThemeAccent
 import com.example.ui.theme.CinemaBlack
 import com.example.ui.theme.CinemaBorder
 import com.example.ui.theme.CinemaCard
 import com.example.ui.theme.CinemaTextMuted
 import com.example.ui.theme.CinemaTextSecondary
+import com.example.ui.theme.LocalNegmAccent
 import com.example.ui.theme.NegmGold
 import com.example.ui.theme.NegmRed
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WarningAmber
 
 @Composable
 fun ProfileSettingsScreen(
@@ -115,6 +118,7 @@ fun ProfileSettingsScreen(
     onMediaClick: (MediaItem) -> Unit,
     onSaveProfile: (UserProfile) -> Unit,
     onSaveSettings: (AppSettings) -> Unit,
+    onToggleFollowPublisher: () -> Unit = {},
     onClearHistory: () -> Unit,
     onClearWatchlist: () -> Unit,
     onSubmitVip: (String, String, String, String) -> Unit,
@@ -125,6 +129,7 @@ fun ProfileSettingsScreen(
     onExportBackupJson: suspend () -> String = { "{}" },
     onImportBackupJson: (String) -> Unit = {}
 ) {
+    val accent = LocalNegmAccent.current
     val subTabs = remember { listOf("حسابي", "VIP", "الإعدادات") }
     var selectedSubTab by remember { mutableIntStateOf(initialSubTab.coerceIn(0, subTabs.lastIndex)) }
 
@@ -204,7 +209,7 @@ fun ProfileSettingsScreen(
         TabRow(
             selectedTabIndex = selectedSubTab.coerceIn(0, subTabs.lastIndex),
             containerColor = CinemaBlack,
-            contentColor = NegmRed
+            contentColor = accent.primary
         ) {
             subTabs.forEachIndexed { idx, label ->
                 Tab(
@@ -222,6 +227,7 @@ fun ProfileSettingsScreen(
                 isGoogleSignInReady = isGoogleSignInReady,
                 catalogCount = catalogCount,
                 onSaveProfile = onSaveProfile,
+                onToggleFollowPublisher = onToggleFollowPublisher,
                 onOpenNotifications = onOpenNotifications,
                 onMediaClick = onMediaClick,
                 onSignOut = onSignOut,
@@ -258,6 +264,7 @@ private fun AccountTab(
     isGoogleSignInReady: Boolean,
     catalogCount: Int,
     onSaveProfile: (UserProfile) -> Unit,
+    onToggleFollowPublisher: () -> Unit,
     onOpenNotifications: () -> Unit,
     onMediaClick: (MediaItem) -> Unit,
     onSignOut: () -> Unit,
@@ -272,7 +279,11 @@ private fun AccountTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            VerifiedPublisherCard(catalogCount = catalogCount)
+            VerifiedPublisherCard(
+                catalogCount = catalogCount,
+                isFollowing = persisted.isFollowingPublisher,
+                onToggleFollow = onToggleFollowPublisher
+            )
         }
 
         item {
@@ -709,52 +720,143 @@ private fun SettingsTab(
             }
         }
         item {
+            val accent = LocalNegmAccent.current
             Surface(
                 color = CinemaCard,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, NegmGold.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
-                    .testTag("settings_json_backup_card")
+                    .border(1.dp, accent.primary.copy(alpha = 0.38f), RoundedCornerShape(16.dp))
+                    .testTag("settings_theme_switcher_card")
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Palette, contentDescription = null, tint = accent.primary)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("مظهر الألوان السينمائية", style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                     Text(
-                        "حفظ واسترجاع السجل والمفضلات (JSON)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "صدّر قائمة مفضلاتك وسجل المشاهدة كملف JSON محلي على جهازك، واسترجعه في أي وقت أو انقله لموقع الويب بسهولة.",
+                        "خصّص لون التوهّج السينمائي في التطبيق فوراً.",
                         style = MaterialTheme.typography.bodySmall,
                         color = CinemaTextSecondary
                     )
-                    Button(
-                        onClick = {
-                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                            exportLauncher.launch("negm-movies-backup-$stamp.json")
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = NegmGold, contentColor = Color.Black),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("settings_export_json_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("تصدير النسخة الاحتياطية (JSON)", fontWeight = FontWeight.Bold)
+                        AppThemeAccent.entries.forEach { option ->
+                            val isSelected = settings.themeAccent.equals(option.id, ignoreCase = true) ||
+                                (settings.themeAccent.isBlank() && option == AppThemeAccent.RUBY)
+                            Surface(
+                                color = if (isSelected) option.primary.copy(alpha = 0.18f) else CinemaBlack,
+                                shape = RoundedCornerShape(12.dp),
+                                onClick = {
+                                    onSaveSettings(settings.copy(themeAccent = option.id))
+                                    onShowToast("تم تفعيل مظهر ${option.labelAr}")
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) option.primary else CinemaBorder,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .testTag("theme_swatch_${option.id}")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(option.primary)
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.dp,
+                                                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.28f),
+                                                shape = CircleShape
+                                            )
+                                    )
+                                    Text(
+                                        text = option.labelAr,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) Color.White else CinemaTextSecondary,
+                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
-                    OutlinedButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("settings_import_json_button")
+                }
+            }
+        }
+        item {
+            val isSandbox = settings.sandboxEnabled
+            Surface(
+                color = CinemaCard,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        if (isSandbox) SuccessGreen.copy(alpha = 0.45f) else WarningAmber.copy(alpha = 0.45f),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .testTag("settings_sandbox_card")
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(Icons.Rounded.FileUpload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("استرجاع من ملف JSON", color = Color.White, fontWeight = FontWeight.Bold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = null,
+                                tint = if (isSandbox) SuccessGreen else WarningAmber,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = "ساندبوكس مانع الإعلانات (وضع Brave)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (isSandbox) "مفعّل • حظر صامت للإعلانات والنوافذ" else "متوقف • تحذير قبل فتح أي رابط خارجي",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSandbox) SuccessGreen else WarningAmber
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = isSandbox,
+                            onCheckedChange = { enabled ->
+                                onSaveSettings(settings.copy(sandboxEnabled = enabled, adGuardEnabled = enabled))
+                                onShowToast(
+                                    if (enabled) "تم تفعيل Sandbox — حماية صامتة على طريقة Brave"
+                                    else "تم إيقاف Sandbox — سيظهر تحذير قبل أي رابط خارجي"
+                                )
+                            },
+                            colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen),
+                            modifier = Modifier.testTag("settings_sandbox_switch")
+                        )
                     }
+                    Text(
+                        text = "عند التفعيل: تُحظر الإعلانات والنوافذ المنبثقة والتحويلات تلقائياً داخل المشغّل بدون إزعاج. عند الإيقاف: يظهر سؤال تأكيد «هل تريد الانتقال إلى الرابط الخارجي؟» مع خيارَي لا / نعم.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CinemaTextSecondary
+                    )
                 }
             }
         }
@@ -823,9 +925,9 @@ private fun SettingsTab(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("حماية التحويلات الخارجية والإعلانات", color = Color.White, style = MaterialTheme.typography.bodyMedium)
                         Switch(
-                            checked = settings.adGuardEnabled,
-                            onCheckedChange = { onSaveSettings(settings.copy(adGuardEnabled = it)) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = NegmRed)
+                            checked = settings.sandboxEnabled,
+                            onCheckedChange = { onSaveSettings(settings.copy(sandboxEnabled = it, adGuardEnabled = it)) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen)
                         )
                     }
                     Button(

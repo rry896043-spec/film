@@ -104,6 +104,7 @@ import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PlayerScreen
 import com.example.ui.screens.ProfileSettingsScreen
 import com.example.ui.screens.SearchScreen
+import com.example.ui.theme.AppThemeAccent
 import com.example.ui.theme.CinemaBlack
 import com.example.ui.theme.CinemaBorder
 import com.example.ui.theme.CinemaSurface
@@ -124,7 +125,11 @@ class MainActivity : ComponentActivity() {
         viewModel.handleDeepLink(intent)
 
         setContent {
-            NegmMoviesTheme {
+            val stateForTheme by viewModel.uiState.collectAsStateWithLifecycle()
+            val accent = remember(stateForTheme.persisted.settings.themeAccent) {
+                AppThemeAccent.fromId(stateForTheme.persisted.settings.themeAccent)
+            }
+            NegmMoviesTheme(accent = accent) {
                 NegmMoviesApp(
                     viewModel = viewModel,
                     isInPipMode = isInPipModeState.value
@@ -441,6 +446,7 @@ fun NegmMoviesApp(
                                 results = state.searchResults,
                                 isSearching = state.isSearching,
                                 isUsingLiveApi = state.feed.usingLiveApi,
+                                smartIntentLabel = state.smartIntentLabel,
                                 onFilterChange = viewModel::updateSearchFilter,
                                 onMediaClick = viewModel::openDetails,
                                 onOpenSettings = {
@@ -460,6 +466,7 @@ fun NegmMoviesApp(
                                 onMediaClick = viewModel::openDetails,
                                 onSaveProfile = viewModel::saveProfile,
                                 onSaveSettings = viewModel::saveSettings,
+                                onToggleFollowPublisher = viewModel::toggleFollowPublisher,
                                 onClearHistory = viewModel::clearWatchHistory,
                                 onClearWatchlist = viewModel::clearWatchlist,
                                 onSubmitVip = viewModel::submitVipRequest,
@@ -542,7 +549,10 @@ fun NegmMoviesApp(
             PlayerScreen(
                 session = session,
                 adGuardEnabled = state.persisted.settings.adGuardEnabled,
+                sandboxEnabled = state.persisted.settings.sandboxEnabled,
                 catalogCount = catalogCount,
+                isFollowingPublisher = state.persisted.isFollowingPublisher,
+                onToggleFollowPublisher = viewModel::toggleFollowPublisher,
                 isInPipMode = isInPipMode,
                 playbackOptions = state.playbackOptions,
                 existingDownload = existingDl,

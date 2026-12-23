@@ -5,19 +5,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
 
-private val NegmDarkColorScheme = darkColorScheme(
-    primary = NegmRed,
-    onPrimary = CinemaTextPrimary,
-    primaryContainer = NegmRedDark,
+val LocalNegmAccent = compositionLocalOf { AppThemeAccent.RUBY }
+
+private fun buildDarkColorScheme(accent: AppThemeAccent) = darkColorScheme(
+    primary = accent.primary,
+    onPrimary = accent.onPrimary,
+    primaryContainer = accent.dark,
     onPrimaryContainer = CinemaTextPrimary,
-    secondary = NegmGold,
-    onSecondary = CinemaBlack,
-    secondaryContainer = NegmGoldSoft,
-    onSecondaryContainer = NegmGold,
-    tertiary = NegmVermilion,
-    onTertiary = CinemaTextPrimary,
+    secondary = accent.secondary,
+    onSecondary = accent.onSecondary,
+    secondaryContainer = accent.secondarySoft,
+    onSecondaryContainer = accent.secondary,
+    tertiary = accent.vermilion,
+    onTertiary = accent.onPrimary,
     background = CinemaBlack,
     onBackground = CinemaTextPrimary,
     surface = CinemaSurface,
@@ -43,12 +47,15 @@ val NegmShapes = Shapes(
 
 @Composable
 fun NegmMoviesTheme(
+    accent: AppThemeAccent = AppThemeAccent.RUBY,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = NegmDarkColorScheme,
-        typography = NegmTypography,
-        shapes = NegmShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalNegmAccent provides accent) {
+        MaterialTheme(
+            colorScheme = buildDarkColorScheme(accent),
+            typography = NegmTypography,
+            shapes = NegmShapes,
+            content = content
+        )
+    }
 }
