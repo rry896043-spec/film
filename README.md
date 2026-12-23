@@ -13,9 +13,10 @@
 ## هيكل المشروع
 
 - `app/` — تطبيق الأندرويد (Kotlin + Jetpack Compose + Material 3 + DataStore + Retrofit/Moshi + Coil + Safe Firebase Wrapper + نفس السيرفرات الأصلية `vidsrc.me` / `vidsrc.to` / `multiembed.mov`).
-- `web/` — موقع الويب المحدّث (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.json`, `robots.txt`, `sitemap.xml`, `404.html`) متوافق بالكامل مع **GitHub Pages**.
-- `.github/workflows/build-apk.yml` — يبني ملف `NEGM-MOVIES-VIP-debug.apk` تلقائياً باستخدام **Node 24 compatible actions** ويرفعه إلى **Artifacts** و**GitHub Releases**.
-- `.github/workflows/deploy-pages.yml` — ينشر مجلد `web/` تلقائياً على **GitHub Pages**.
+- `index.html` + `.nojekyll` — تحويل تلقائي فوري إلى موقع الويب داخل `web/` عند تفعيل GitHub Pages من الفرع الرئيسي، لمنع ظهور صفحة README كصفحة رئيسية.
+- `web/` — موقع الويب الكامل (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.json`, `robots.txt`, `sitemap.xml`, `404.html`) نسخة مطابقة لتطبيق الأندرويد ومتوافق مع **GitHub Pages**.
+- `.github/workflows/build-apk.yml` — يبني ملف `NEGM-MOVIES-VIP-debug.apk` تلقائياً ويرفعه إلى **Artifacts** و**GitHub Releases**.
+- `.github/workflows/deploy-pages.yml` — ينشر مجلد `web/` تلقائياً عند اختيار **GitHub Actions** كمصدر لـ Pages.
 - `firebase/` — قواعد الأمان `firestore.rules` وCloud Functions لجدولة إشعارات FCM في الخلفية بدون مؤقتات JavaScript.
 
 ## إعداد Firebase (اختياري)

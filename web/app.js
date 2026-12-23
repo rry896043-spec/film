@@ -78,12 +78,16 @@
     searchType: "all",
     activeRoute: "home",
     gridGenre: "الكل",
+    gridYear: "الكل",
+    gridQuery: "",
+    gridMinRating: 0,
     gridSort: "rating",
     selectedStars: 5,
     tmdbKey: localStorage.getItem("negm_tmdb_key") || "",
     siteBaseUrl: localStorage.getItem("negm_site_url") || "",
     watchlist: readJson("negm_watchlist", []),
     continueList: readJson("negm_continue", []),
+    watchStats: readJson("negm_watch_stats", { movieViews: 0, seriesViews: 0, movieMinutes: 0, seriesMinutes: 0, genres: {} }),
     notifications: readJson("negm_notifications", []),
     playbackOptions: readJson("negm_playback_options", { quality: "1080p", speed: "1x", audio: "مترجم عربي" }),
     hasRated: localStorage.getItem("negm_has_rated") === "true",
@@ -485,9 +489,10 @@
     document.title = `${item.title} | NEGM MOVIES VIP`;
     window.location.hash = `/${item.type}/${makeSlug(item)}`;
 
-    // Record continue watching
+    // Record continue watching & viewing statistics
     state.continueList = [item, ...state.continueList.filter((c) => c.id !== item.id)].slice(0, 12);
     saveJson("negm_continue", state.continueList);
+    recordWatchStat(item);
 
     // Server buttons
     document.querySelectorAll("#serverRow .chip").forEach((b) => {
@@ -527,6 +532,7 @@
           state.episode = ep;
           epsEl.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === b));
           document.getElementById("playerIframe").src = buildEmbedUrl(item, state.activeServer, state.season, state.episode);
+          recordWatchStat(item);
         };
         epsEl.appendChild(b);
       }
@@ -574,7 +580,12 @@
       document.getElementById("view-grid").classList.add("active");
       if (state.activeRoute !== route) {
         state.gridGenre = "الكل";
+        state.gridYear = "الكل";
+        state.gridQuery = "";
+        state.gridMinRating = 0;
         state.gridSort = "rating";
+        const si = document.getElementById("gridSearchInput");
+        if (si) si.value = "";
       }
       state.activeRoute = route;
       renderGridView(route);
@@ -585,6 +596,7 @@
     } else if (route === "settings") {
       state.activeRoute = route;
       document.getElementById("view-settings").classList.add("active");
+      renderViewingStats();
     } else {
       state.activeRoute = route;
     }
@@ -600,9 +612,35 @@
       : state.watchlist;
 
     const counts = {};
-    baseItems.forEach((it) => (it.genres || []).forEach((g) => { counts[g] = (counts[g] || 0) + 1; }));
+    const yearCounts = {};
+    baseItems.forEach((it) => {
+      (it.genres || []).forEach((g) => { counts[g] = (counts[g] || 0) + 1; });
+      const y = String(it.date || "").slice(0, 4);
+      if (/^\d{4}$/.test(y)) yearCounts[y] = (yearCounts[y] || 0) + 1;
+    });
     const extraGenres = Object.keys(counts).filter((g) => !PRIMARY_GENRES.includes(g));
     const orderedGenres = ["الكل", ...PRIMARY_GENRES, ...extraGenres];
+    const sortedYears = Object.keys(yearCounts).sort((a, b) => b.localeCompare(a));
+
+    const searchInput = document.getElementById("gridSearchInput");
+    const searchClear = document.getElementById("gridSearchClear");
+    if (searchInput && !searchInput.dataset.bound) {
+      searchInput.dataset.bound = "1";
+      searchInput.addEventListener("input", (ev) => {
+        state.gridQuery = ev.target.value;
+        renderGridView(state.activeRoute);
+      });
+    }
+    if (searchClear && !searchClear.dataset.bound) {
+      searchClear.dataset.bound = "1";
+      searchClear.addEventListener("click", () => {
+        state.gridQuery = "";
+        if (searchInput) searchInput.value = "";
+        renderGridView(state.activeRoute);
+        searchInput?.focus();
+      });
+    }
+    if (searchClear) searchClear.hidden = !state.gridQuery.trim();
 
     const genreIcons = { "الكل": "⊞", "أكشن": "🔥", "دراما": "🎬", "كوميدي": "😄", "رعب": "👻" };
     const genresRow = document.getElementById("gridGenres");
@@ -625,7 +663,32 @@
       });
     }
 
-    document.querySelectorAll("#gridSortRow .sort-chip").forEach((btn) => {
+    const yearsRow = document.getElementById("gridYears");
+    if (yearsRow) {
+      yearsRow.innerHTML = "";
+      if (sortedYears.length) {
+        const lbl = document.createElement("span");
+        lbl.className = "sort-label";
+        lbl.textContent = "سنة الإنتاج:";
+        yearsRow.appendChild(lbl);
+
+        ["الكل", ...sortedYears].forEach((yr) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isActive = state.gridYear === yr;
+          const cnt = yr === "الكل" ? baseItems.length : yearCounts[yr];
+          btn.className = `chip ${isActive ? "active" : ""}`;
+          btn.innerHTML = `<span>${yr === "الكل" ? "كل السنوات" : escapeHtml(yr)}</span><span class="chip-count">(${cnt})</span>`;
+          btn.onclick = () => {
+            state.gridYear = isActive && yr !== "الكل" ? "الكل" : yr;
+            renderGridView(route);
+          };
+          yearsRow.appendChild(btn);
+        });
+      }
+    }
+
+    document.querySelectorAll("#gridSortRow .sort-chip[data-sort]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.sort === state.gridSort);
       btn.onclick = () => {
         state.gridSort = btn.dataset.sort;
@@ -633,9 +696,40 @@
       };
     });
 
-    let items = state.gridGenre === "الكل"
-      ? [...baseItems]
-      : baseItems.filter((it) => (it.genres || []).includes(state.gridGenre));
+    document.querySelectorAll("#gridSortRow .rating-chip[data-rating]").forEach((btn) => {
+      const threshold = Number(btn.dataset.rating || 0);
+      btn.classList.toggle("active", state.gridMinRating === threshold);
+      btn.onclick = () => {
+        state.gridMinRating = state.gridMinRating === threshold ? 0 : threshold;
+        renderGridView(route);
+      };
+    });
+
+    const resetAllFilters = () => {
+      state.gridGenre = "الكل";
+      state.gridYear = "الكل";
+      state.gridQuery = "";
+      state.gridMinRating = 0;
+      if (searchInput) searchInput.value = "";
+      renderGridView(route);
+    };
+
+    const hasActiveFilters = state.gridGenre !== "الكل" || state.gridYear !== "الكل" || state.gridQuery.trim() !== "" || state.gridMinRating > 0;
+    const resetBtn = document.getElementById("gridResetFiltersBtn");
+    if (resetBtn) {
+      resetBtn.hidden = !hasActiveFilters;
+      resetBtn.onclick = resetAllFilters;
+    }
+
+    const qNorm = normalizeAr(state.gridQuery);
+    let items = baseItems.filter((it) => {
+      const matchGenre = state.gridGenre === "الكل" || (it.genres || []).includes(state.gridGenre);
+      const itemYear = String(it.date || "").slice(0, 4);
+      const matchYear = state.gridYear === "الكل" || itemYear === state.gridYear;
+      const matchRating = Number(it.rating || 0) >= state.gridMinRating;
+      const matchQuery = !qNorm || normalizeAr(`${it.title} ${it.originalTitle} ${it.overview} ${itemYear} ${(it.genres || []).join(" ")}`).includes(qNorm);
+      return matchGenre && matchYear && matchRating && matchQuery;
+    });
 
     if (state.gridSort === "rating") items.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     else if (state.gridSort === "newest") items.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -652,13 +746,10 @@
     if (!items.length) {
       container.innerHTML = `
         <div class="empty-grid-state">
-          <p class="muted" style="margin-bottom:10px">لا توجد أعمال ضمن تصنيف "${escapeHtml(state.gridGenre)}" حالياً.</p>
-          <button type="button" class="btn btn-primary" id="resetGenreFilterBtn">عرض الكل</button>
+          <p class="muted" style="margin-bottom:10px">لا توجد أعمال مطابقة لخيارات البحث والسنة والتصنيف الحالية.</p>
+          <button type="button" class="btn btn-primary" id="resetGenreFilterBtn">مسح الفلاتر وعرض الكل</button>
         </div>`;
-      document.getElementById("resetGenreFilterBtn")?.addEventListener("click", () => {
-        state.gridGenre = "الكل";
-        renderGridView(route);
-      });
+      document.getElementById("resetGenreFilterBtn")?.addEventListener("click", resetAllFilters);
       return;
     }
 
@@ -918,11 +1009,80 @@
     showToast("تم حفظ الإعدادات");
     hydrateFromTmdbIfConfigured();
   };
+  function recordWatchStat(item) {
+    if (!item) return;
+    if (!state.watchStats) {
+      state.watchStats = { movieViews: 0, seriesViews: 0, movieMinutes: 0, seriesMinutes: 0, genres: {} };
+    }
+    if (item.type === "tv") {
+      state.watchStats.seriesViews += 1;
+      state.watchStats.seriesMinutes += 45;
+    } else {
+      state.watchStats.movieViews += 1;
+      state.watchStats.movieMinutes += 110;
+    }
+    (item.genres || []).forEach((g) => {
+      state.watchStats.genres[g] = (state.watchStats.genres[g] || 0) + 1;
+    });
+    saveJson("negm_watch_stats", state.watchStats);
+  }
+
+  function renderViewingStats() {
+    const s = state.watchStats || { movieViews: 0, seriesViews: 0, movieMinutes: 0, seriesMinutes: 0, genres: {} };
+    let movieViews = Number(s.movieViews || 0);
+    let seriesViews = Number(s.seriesViews || 0);
+    let totalMinutes = Number(s.movieMinutes || 0) + Number(s.seriesMinutes || 0);
+    let genres = s.genres || {};
+
+    if (movieViews + seriesViews === 0 && state.continueList.length) {
+      state.continueList.forEach((it) => {
+        if (it.type === "tv") { seriesViews += 1; totalMinutes += 45; }
+        else { movieViews += 1; totalMinutes += 110; }
+        (it.genres || []).forEach((g) => { genres[g] = (genres[g] || 0) + 1; });
+      });
+    }
+
+    const totalViews = movieViews + seriesViews;
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    const hoursLabel = totalMinutes === 0 ? "0 د" : m === 0 ? `${h} س` : h === 0 ? `${m} د` : `${h} س ${m} د`;
+    const topGenre = Object.entries(genres).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setText("statsTotalHours", hoursLabel);
+    setText("statsTotalViews", String(totalViews));
+    setText("statsMovieCount", String(movieViews));
+    setText("statsSeriesCount", String(seriesViews));
+    setText("statsWatchlistCount", String(state.watchlist.length));
+    setText("statsTopGenre", `التصنيف: ${topGenre}`);
+
+    const ratioWrap = document.getElementById("statsRatioWrap");
+    if (ratioWrap) {
+      ratioWrap.hidden = totalViews === 0;
+      if (totalViews > 0) {
+        const moviePct = Math.round((movieViews / totalViews) * 100);
+        setText("statsMoviePct", `الأفلام ${moviePct}%`);
+        setText("statsSeriesPct", `المسلسلات ${100 - moviePct}%`);
+        const fill = document.getElementById("statsRatioFill");
+        if (fill) fill.style.width = `${moviePct}%`;
+      }
+    }
+    setText(
+      "statsHint",
+      totalViews === 0
+        ? "ابدأ مشاهدة الأفلام والمسلسلات ليتم حساب إجمالي ساعاتك وإحصائياتك تلقائياً."
+        : `التصنيف الأكثر مشاهدة: ${topGenre} • يُحسب التقدير بناءً على متوسط مدة الفيلم أو الحلقة.`
+    );
+  }
+
   document.getElementById("clearHistoryBtn").onclick = () => {
     state.continueList = [];
+    state.watchStats = { movieViews: 0, seriesViews: 0, movieMinutes: 0, seriesMinutes: 0, genres: {} };
     saveJson("negm_continue", []);
+    saveJson("negm_watch_stats", state.watchStats);
     renderHome();
-    showToast("تم مسح سجل المشاهدة");
+    renderViewingStats();
+    showToast("تم مسح سجل المشاهدة وإعادة ضبط الإحصائيات");
   };
 
   document.getElementById("requestWebNotifBtn").onclick = async () => {

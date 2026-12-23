@@ -100,7 +100,10 @@ fun BrowseGridScreen(
     onMediaClick: (MediaItem) -> Unit,
     onOpenMenu: (() -> Unit)? = null
 ) {
+    var searchQuery by remember(title) { mutableStateOf("") }
     var selectedGenre by remember(title) { mutableStateOf<String?>(null) }
+    var selectedYear by remember(title) { mutableStateOf<String?>(null) }
+    var minRating by remember(title) { mutableStateOf(0.0) }
     var selectedSort by remember(title) { mutableStateOf(BrowseSort.RATING) }
 
     val primaryGenres = remember { listOf("أكشن", "دراما", "كوميدي", "رعب") }
@@ -117,12 +120,39 @@ fun BrowseGridScreen(
         map
     }
 
-    val filteredAndSorted = remember(items, selectedGenre, selectedSort) {
-        val byGenre = if (selectedGenre == null) items else items.filter { it.genres.contains(selectedGenre) }
+    val yearCounts = remember(items) {
+        val map = sortedMapOf<String, Int>(compareByDescending { it })
+        items.forEach { item ->
+            val y = item.year
+            if (y.length == 4 && y.all { it.isDigit() }) {
+                map[y] = (map[y] ?: 0) + 1
+            }
+        }
+        map
+    }
+    val availableYears = remember(yearCounts) { yearCounts.keys.toList() }
+    val hasActiveFilters = searchQuery.isNotBlank() || selectedGenre != null || selectedYear != null || minRating > 0.0
+
+    val filteredAndSorted = remember(items, searchQuery, selectedGenre, selectedYear, minRating, selectedSort) {
+        val q = searchQuery.trim().lowercase()
+        val matched = items.filter { item ->
+            val matchGenre = selectedGenre == null || item.genres.contains(selectedGenre)
+            val matchYear = selectedYear == null || item.year == selectedYear
+            val matchRating = item.rating >= minRating
+            val matchQuery = q.isEmpty() ||
+                item.title.lowercase().contains(q) ||
+                item.originalTitle.lowercase().contains(q) ||
+                item.overview.lowercase().contains(q) ||
+                item.year.contains(q) ||
+                item.country.lowercase().contains(q) ||
+                (item.director?.lowercase()?.contains(q) == true) ||
+                item.genres.any { it.lowercase().contains(q) }
+            matchGenre && matchYear && matchRating && matchQuery
+        }
         when (selectedSort) {
-            BrowseSort.RATING -> byGenre.sortedByDescending { it.rating }
-            BrowseSort.NEWEST -> byGenre.sortedByDescending { it.releaseDate }
-            BrowseSort.TITLE -> byGenre.sortedBy { it.title }
+            BrowseSort.RATING -> matched.sortedByDescending { it.rating }
+            BrowseSort.NEWEST -> matched.sortedByDescending { it.releaseDate }
+            BrowseSort.TITLE -> matched.sortedBy { it.title }
         }
     }
 
@@ -172,6 +202,46 @@ fun BrowseGridScreen(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
+
+        // Advanced Search Input inside Movies / Series section
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = {
+                Text(
+                    "بحث متقدم: اسم العمل، النوع، الدولة أو السنة...",
+                    color = CinemaTextMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = NegmRed) },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier.testTag("browse_search_clear")
+                    ) {
+                        Icon(Icons.Rounded.Clear, contentDescription = "مسح البحث", tint = Color.White)
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = CinemaCard,
+                unfocusedContainerColor = CinemaCard,
+                focusedBorderColor = NegmRed,
+                unfocusedBorderColor = CinemaBorder,
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .testTag("browse_search_input")
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Interactive Genre Filter Tabs (All, Action, Drama, Comedy, Horror + active extras)
         LazyRow(
@@ -235,7 +305,57 @@ fun BrowseGridScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Sort Controls Row
+        // Release Year Filter Chips (Dynamic from available catalog years)
+        if (availableYears.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.testTag("browse_year_filter_row")
+            ) {
+                item {
+                    Text(
+                        text = "السنة:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = CinemaTextMuted,
+                        modifier = Modifier.padding(end = 2.dp)
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = selectedYear == null,
+                        onClick = { selectedYear = null },
+                        label = { Text("كل السنوات", style = MaterialTheme.typography.labelMedium) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = CinemaCard,
+                            labelColor = CinemaTextSecondary,
+                            selectedContainerColor = NegmRed,
+                            selectedLabelColor = Color.White
+                        ),
+                        modifier = Modifier.testTag("browse_year_all")
+                    )
+                }
+                items(availableYears) { year ->
+                    val count = yearCounts[year] ?: 0
+                    val active = selectedYear == year
+                    FilterChip(
+                        selected = active,
+                        onClick = { selectedYear = if (active) null else year },
+                        label = { Text("$year ($count)", style = MaterialTheme.typography.labelMedium) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = CinemaCard,
+                            labelColor = Color.White,
+                            selectedContainerColor = NegmRed,
+                            selectedLabelColor = Color.White
+                        ),
+                        modifier = Modifier.testTag("browse_year_$year")
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
+        // Sort, Minimum Rating & Reset Controls Row
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -263,22 +383,57 @@ fun BrowseGridScreen(
                     modifier = Modifier.testTag("browse_sort_${sort.name.lowercase()}")
                 )
             }
+            items(listOf(7.0 to "7+ ★", 8.0 to "8+ ★")) { (threshold, label) ->
+                val active = minRating == threshold
+                FilterChip(
+                    selected = active,
+                    onClick = { minRating = if (active) 0.0 else threshold },
+                    label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = CinemaCard,
+                        labelColor = NegmGold,
+                        selectedContainerColor = NegmGold,
+                        selectedLabelColor = Color.Black
+                    ),
+                    modifier = Modifier.testTag("browse_rating_${threshold.toInt()}")
+                )
+            }
+            if (hasActiveFilters) {
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            searchQuery = ""
+                            selectedGenre = null
+                            selectedYear = null
+                            minRating = 0.0
+                        },
+                        label = { Text("مسح الفلاتر", style = MaterialTheme.typography.labelMedium, color = NegmRed) },
+                        modifier = Modifier.testTag("browse_reset_filters")
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         AnimatedContent(
-            targetState = Triple(selectedGenre, selectedSort, filteredAndSorted),
+            targetState = Triple(selectedGenre, selectedYear, filteredAndSorted),
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "browse_grid_transition",
             modifier = Modifier.weight(1f)
         ) { (_, _, displayItems) ->
             if (displayItems.isEmpty()) {
                 EmptyCinemaState(
-                    title = "لا توجد أعمال ضمن هذا التصنيف",
-                    subtitle = "اختر تصنيفاً آخر أو تصفح الكل",
-                    actionLabel = "عرض الكل",
-                    onAction = { selectedGenre = null }
+                    title = "لا توجد أعمال مطابقة لخيارات البحث",
+                    subtitle = "جرّب تعديل كلمة البحث أو السنة أو التصنيف",
+                    actionLabel = "مسح الفلاتر وعرض الكل",
+                    onAction = {
+                        searchQuery = ""
+                        selectedGenre = null
+                        selectedYear = null
+                        minRating = 0.0
+                    }
                 )
             } else {
                 LazyVerticalGrid(
@@ -309,7 +464,11 @@ fun SearchScreen(
     onMediaClick: (MediaItem) -> Unit,
     onOpenMenu: (() -> Unit)? = null
 ) {
-    val years = listOf("2026", "2024", "2023", "2022", "2021", "2019", "2016", "2014", "2010", "2008")
+    val years = remember {
+        (listOf("2026") + CuratedCatalog.items.map { it.year }.filter { it.length == 4 })
+            .distinct()
+            .sortedDescending()
+    }
 
     Column(
         modifier = Modifier

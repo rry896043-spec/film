@@ -180,12 +180,21 @@
           <h2 class="page-heading" id="gridHeading">جميع الأفلام</h2>
           <span class="grid-count-pill" id="gridCount">0 عمل</span>
         </div>
+        <div class="adv-search-wrap">
+          <span class="adv-search-icon" aria-hidden="true">🔍</span>
+          <input type="search" id="gridSearchInput" class="adv-search-input" placeholder="بحث متقدم: اسم العمل، النوع، أو سنة الإنتاج..." aria-label="بحث متقدم في القسم" />
+          <button type="button" id="gridSearchClear" class="adv-search-clear" aria-label="مسح البحث" hidden>✕</button>
+        </div>
         <div class="chips-row genre-tabs-bar" id="gridGenres" role="tablist" aria-label="تصنيفات الأفلام والمسلسلات"></div>
-        <div class="sort-row" id="gridSortRow" aria-label="ترتيب النتائج">
+        <div class="chips-row year-chips-bar" id="gridYears" aria-label="تصفية حسب سنة الإنتاج"></div>
+        <div class="sort-row" id="gridSortRow" aria-label="ترتيب النتائج والتقييم">
           <span class="sort-label">ترتيب:</span>
           <button type="button" class="sort-chip active" data-sort="rating">الأعلى تقييماً</button>
           <button type="button" class="sort-chip" data-sort="newest">الأحدث</button>
           <button type="button" class="sort-chip" data-sort="title">الأبجدي</button>
+          <button type="button" class="sort-chip rating-chip" data-rating="7">7+ ★</button>
+          <button type="button" class="sort-chip rating-chip" data-rating="8">8+ ★</button>
+          <button type="button" class="sort-chip reset-chip" id="gridResetFiltersBtn" hidden>مسح الفلاتر</button>
         </div>
         <div class="media-grid" id="gridContainer"></div>
       </div>
@@ -211,6 +220,29 @@
     <section id="view-settings" class="view">
       <div class="catalog-wrap page-pad narrow">
         <h2 class="page-heading">الإعدادات والربط السحابي</h2>
+        <div class="panel-card stats-panel" id="viewingStatsCard" style="margin-bottom:14px">
+          <div class="stats-panel-head">
+            <h3>📊 إحصائيات المشاهدة</h3>
+            <span class="stats-genre-pill" id="statsTopGenre">التصنيف: —</span>
+          </div>
+          <div class="stats-grid-2">
+            <div class="stat-tile"><strong class="gold" id="statsTotalHours">0 د</strong><span>إجمالي ساعات المشاهدة</span></div>
+            <div class="stat-tile"><strong id="statsTotalViews">0</strong><span>إجمالي المشاهدات</span></div>
+          </div>
+          <div class="stats-grid-3">
+            <div class="stat-tile"><strong class="red" id="statsMovieCount">0</strong><span>أفلام</span></div>
+            <div class="stat-tile"><strong class="gold" id="statsSeriesCount">0</strong><span>مسلسلات</span></div>
+            <div class="stat-tile"><strong class="green" id="statsWatchlistCount">0</strong><span>قائمتي</span></div>
+          </div>
+          <div class="stats-ratio-wrap" id="statsRatioWrap" hidden>
+            <div class="stats-ratio-labels">
+              <span class="red" id="statsMoviePct">الأفلام 50%</span>
+              <span class="gold" id="statsSeriesPct">المسلسلات 50%</span>
+            </div>
+            <div class="stats-ratio-bar"><div class="stats-ratio-fill" id="statsRatioFill"></div></div>
+          </div>
+          <p class="muted" id="statsHint" style="margin-top:8px">ابدأ مشاهدة الأفلام والمسلسلات ليتم حساب إجمالي ساعاتك وإحصائياتك تلقائياً.</p>
+        </div>
         <div class="panel-card">
           <label class="field-label">مفتاح TMDB API Key (اختياري لجلب أحدث البيانات الحية)</label>
           <input type="password" id="tmdbKeyInput" class="text-input" placeholder="أدخل مفتاح TMDB هنا..." />

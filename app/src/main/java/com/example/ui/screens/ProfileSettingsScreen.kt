@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -38,6 +39,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,8 +71,10 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.PersistedState
 import com.example.data.model.AppSettings
+import com.example.data.model.ContinueWatchingItem
 import com.example.data.model.DownloadStatus
 import com.example.data.model.MediaItem
+import com.example.data.model.MediaType
 import com.example.data.model.OfflineDownload
 import com.example.data.model.UserProfile
 import com.example.ui.components.AnimatedDownloadProgressRing
@@ -216,6 +220,9 @@ fun ProfileSettingsScreen(
             2 -> SettingsTab(
                 profile = persisted.profile,
                 settings = persisted.settings,
+                watchHistory = persisted.watchHistory,
+                continueWatching = persisted.continueWatching,
+                watchlistCount = persisted.watchlist.size,
                 isGoogleSignInReady = isGoogleSignInReady,
                 onSaveSettings = onSaveSettings,
                 onClearHistory = onClearHistory,
@@ -495,6 +502,9 @@ private fun VipTab(
 private fun SettingsTab(
     profile: UserProfile,
     settings: AppSettings,
+    watchHistory: List<MediaItem>,
+    continueWatching: List<ContinueWatchingItem>,
+    watchlistCount: Int,
     isGoogleSignInReady: Boolean,
     onSaveSettings: (AppSettings) -> Unit,
     onClearHistory: () -> Unit,
@@ -506,10 +516,91 @@ private fun SettingsTab(
     var siteUrl by remember(settings.websiteBaseUrl) { mutableStateOf(settings.websiteBaseUrl) }
     val qualities = listOf("Auto (HD)", "1080p", "720p", "480p")
 
+    val combinedWatched = remember(watchHistory, continueWatching) {
+        if (watchHistory.isNotEmpty()) watchHistory
+        else continueWatching.map { it.media }
+    }
+    val movieItems = remember(combinedWatched) { combinedWatched.filter { it.mediaType == MediaType.MOVIE } }
+    val seriesItems = remember(combinedWatched) { combinedWatched.filter { it.mediaType == MediaType.TV } }
+    val totalMinutes = remember(movieItems, seriesItems) {
+        movieItems.sumOf { (it.durationMinutes ?: 110).coerceAtLeast(30) } +
+            seriesItems.sumOf { (it.durationMinutes ?: 45).coerceAtLeast(20) }
+    }
+    val totalHoursText = remember(totalMinutes) {
+        val h = totalMinutes / 60
+        val m = totalMinutes % 60
+        when {
+            totalMinutes == 0 -> "0 د"
+            m == 0 -> "$h س"
+            h == 0 -> "$m د"
+            else -> "$h س $m د"
+        }
+    }
+    val topGenre = remember(combinedWatched) {
+        combinedWatched.flatMap { it.genres }
+            .groupingBy { it }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key ?: "—"
+    }
+    val movieShare = if (combinedWatched.isEmpty()) 0.5f else movieItems.size.toFloat() / combinedWatched.size.toFloat()
+
     LazyColumn(
         contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 40.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Surface(
+                color = CinemaCard,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, CinemaBorder, RoundedCornerShape(16.dp))
+                    .testTag("settings_viewing_stats_card")
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.BarChart, contentDescription = null, tint = NegmGold)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("إحصائيات المشاهدة", style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ViewingStatTile("ساعات المشاهدة", totalHoursText, NegmGold, Modifier.weight(1f))
+                        ViewingStatTile("إجمالي المشاهدات", combinedWatched.size.toString(), Color.White, Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ViewingStatTile("الأفلام", movieItems.size.toString(), NegmRed, Modifier.weight(1f))
+                        ViewingStatTile("المسلسلات", seriesItems.size.toString(), NegmGold, Modifier.weight(1f))
+                        ViewingStatTile("قائمتي", watchlistCount.toString(), SuccessGreen, Modifier.weight(1f))
+                    }
+                    if (combinedWatched.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("الأفلام ${(movieShare * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = NegmRed)
+                                Text("المسلسلات ${100 - (movieShare * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = NegmGold)
+                            }
+                            LinearProgressIndicator(
+                                progress = { movieShare },
+                                color = NegmRed,
+                                trackColor = NegmGold.copy(alpha = 0.55f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (combinedWatched.isEmpty())
+                            "ابدأ مشاهدة الأفلام والمسلسلات ليتم حساب إجمالي ساعاتك وإحصائياتك تلقائياً."
+                        else
+                            "التصنيف الأكثر مشاهدة: $topGenre • يُحسب التقدير بناءً على مدة كل فيلم أو حلقة.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CinemaTextMuted
+                    )
+                }
+            }
+        }
         item {
             Surface(color = CinemaCard, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -613,6 +704,29 @@ private fun SettingsTab(
                     Text("الخصوصية والشروط: جميع الحقوق محفوظة لأصحاب المحتوى المرخص.", style = MaterialTheme.typography.bodySmall, color = CinemaTextMuted)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ViewingStatTile(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = CinemaBlack,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.border(1.dp, CinemaBorder, RoundedCornerShape(12.dp))
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor, fontWeight = FontWeight.Black)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = CinemaTextMuted)
         }
     }
 }
